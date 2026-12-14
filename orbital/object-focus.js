@@ -2,6 +2,7 @@
 // The original pose is retained across switches, including an interrupted return.
 export function createObjectFocus(THREE,{camera,target,book,changed,phase,reduced}) {
   let saved=null,kind='',motion=null,clock=null,openness=0,available=true;
+  const pose={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
   const copy=()=>({position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov,open:openness});
   function apply(p){camera.position.copy(p.position);camera.quaternion.copy(p.quaternion);camera.fov=p.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld();openness=p.open;book.setOpen(openness);changed();}
   function finish(){
@@ -10,10 +11,20 @@ export function createObjectFocus(THREE,{camera,target,book,changed,phase,reduce
     if(m.returning){saved=null;kind='';phase('idle','');}else phase('reading',kind);
     m.done?.();
   }
+  function move(to,done,returning){
+    const from=copy(),distance=from.position.distanceTo(to.position);
+    // Allow more time to roll into the portrait notebook. A short return or
+    // interrupted move should not repeat the full arc above the keyboard.
+    const turn=from.quaternion.angleTo(to.quaternion);
+    const duration=Math.min(1250,280+400*Math.sqrt(distance)+195*turn);
+    const lift=Math.min(.055,.08*distance);
+    motion={from,to,done,returning,duration,lift,elapsed:0};clock=null;
+    return distance<1e-5&&turn<1e-5&&from.open===to.open;
+  }
   function animate(to,done,instant,returning=false){
-    const from=copy();motion={from,to,done,returning,elapsed:0};clock=null;
+    const atTarget=move(to,done,returning);
     phase(returning?'returning':'approaching',kind);
-    if(instant||reduced())finish();
+    if(instant||reduced()||atTarget)finish();
   }
   return {
     enter(next,{instant=false,done}={}){
@@ -28,23 +39,26 @@ export function createObjectFocus(THREE,{camera,target,book,changed,phase,reduce
     resize(){
       if(!saved)return;
       saved.fov=camera.fov;
-      if(motion?.returning){motion.to.fov=camera.fov;return;}
+      if(motion?.returning){motion.from.fov=motion.to.fov=camera.fov;return;}
       const to=target(kind);to.open=kind==='notebook'?1:0;
-      if(motion){motion.from=copy();motion.to=to;motion.elapsed=0;clock=null;}else apply(to);
+      if(motion)move(to,motion.done,false);else apply(to);
     },
     tick(ms){
       if(!motion){clock=ms;return;}
       if(clock!==null)motion.elapsed+=Math.min(50,Math.max(0,ms-clock));clock=ms;
-      const t=Math.min(1,motion.elapsed/950),s=t*t*t*(t*(t*6-15)+10),m=motion;
-      const position=m.from.position.clone().lerp(m.to.position,s);
-      // A shallow arc keeps the path above the keyboard and in front of the screens.
-      position.y+=Math.sin(Math.PI*s)*.055;
-      apply({position,quaternion:m.from.quaternion.clone().slerp(m.to.quaternion,s),fov:THREE.MathUtils.lerp(m.from.fov,m.to.fov,s),open:THREE.MathUtils.lerp(m.from.open,m.to.open,s)});
-      if(t===1)finish();
+      const m=motion,t=m.elapsed/m.duration;
+      if(t>=1){finish();return;}
+      const s=t*t*t*(t*(t*6-15)+10);
+      pose.position.lerpVectors(m.from.position,m.to.position,s);
+      pose.position.y+=Math.sin(Math.PI*s)*m.lift;
+      pose.quaternion.slerpQuaternions(m.from.quaternion,m.to.quaternion,s);
+      pose.fov=THREE.MathUtils.lerp(m.from.fov,m.to.fov,s);
+      pose.open=THREE.MathUtils.lerp(m.from.open,m.to.open,s);
+      apply(pose);
     },
     suspend(){clock=null;},
     disable(){if(saved)apply({...saved,open:0});motion=null;saved=null;kind='';available=false;phase('idle','');},
     get active(){return !!saved;},get moving(){return !!motion;},get kind(){return kind;},
-    get state(){return {kind,active:!!saved,moving:!!motion,returning:!!motion?.returning,openness,progress:motion?motion.elapsed/950:1};}
+    get state(){return {kind,active:!!saved,moving:!!motion,returning:!!motion?.returning,openness,progress:motion?motion.elapsed/motion.duration:1};}
   };
 }

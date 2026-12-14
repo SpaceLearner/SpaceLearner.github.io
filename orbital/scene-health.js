@@ -7,26 +7,33 @@
   const optionalImage=url=>/\/(?:baked-cabin|baked-bed|baked-inputs|iced-coffee)\//.test(url);
   function textureTask(){tasks.set('textures',textureLoaded>=textureTotal||(basicLighting&&imageTracking&&![...pendingImages.keys()].some(url=>!optionalImage(url))));}
   function useBasicLighting(name){basicLighting=true;degraded.add(name);document.body.dataset.lighting='basic';textureTask();}
-  let initialized=false,preparing=false,revealed=false,unavailable=false,slow=false,textureLoaded=0,textureTotal=0,prepareScene,revealScene;
+  let initialized=false,preparing=false,revealed=false,unavailable=false,textureLoaded=0,textureTotal=0,prepareScene,revealScene;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   function block(value){for(const el of document.querySelectorAll('.suite > :not(#scene-load),body > dialog')){if(value){if(!blocked.has(el))blocked.set(el,el.inert);el.inert=true;}else if(blocked.has(el))el.inert=blocked.get(el);}}
   function stage(name){document.body.dataset.startup=name;window.dispatchEvent(new CustomEvent('suite-startup-stage',{detail:name}));}
+  // Avoid announcing the same loading phase again for every texture.
+  let announcedPhase='';
   function paint(){
     if(revealed||unavailable)return;
     const pending=[...tasks.values()].filter(v=>!v).length;
     document.body.dataset.sceneResources=pending||!initialized?'loading':'ready';
-    message.textContent=preparing?'Setting the light':textureTotal?'Loading the cabin':'Powering up the cabin';
+    const phase=preparing?'Setting the light':textureTotal?'Loading the cabin':'Powering up the cabin';
+    if(phase!==announcedPhase){announcedPhase=phase;message.textContent=phase;}
     detail.textContent=preparing?(basicLighting?'Preparing the view with basic lighting. Essential scene assets are ready.':'Compiling materials and preparing the first frame.'):textureTotal?`${textureLoaded} of ${textureTotal} images loaded · ${pending} asset groups pending`:'Locating the cabin and its furnishings.';
-    document.getElementById('scene-load-help').textContent=slow?'This is taking longer than usual. You can use the text-only page at any time.':'A quiet desk, four hundred kilometres up.';
     // This measures image requests only, never a fabricated overall percentage.
     progress.hidden=false;
     if(textureTotal&&!preparing){progress.max=textureTotal;progress.value=textureLoaded;progress.setAttribute('aria-label','Scene images loaded');}
     else{progress.removeAttribute('value');progress.setAttribute('aria-label','Preparing the scene');}
     for(const el of box.querySelectorAll('[data-startup-step]'))el.dataset.state=el.dataset.startupStep==='assets'?(preparing?'complete':'active'):el.dataset.startupStep==='prepare'?(preparing?'active':'pending'):'pending';
   }
+  function hideStartup(next){
+    const hadLinkFocus=box.contains(document.activeElement);
+    box.hidden=true;box.setAttribute('aria-busy','false');block(false);stage(next);
+    if(hadLinkFocus)document.querySelector('.header-tools .original')?.focus({preventScroll:true});
+  }
   function fallback(reason){
-    if(unavailable)return;unavailable=true;clearTimeout(deadline);clearTimeout(slowTimer);block(false);box.setAttribute('aria-busy','false');stage('failed');
-    document.body.dataset.sceneResources='unavailable';document.body.classList.remove('ready','entering');document.body.classList.add('no-webgl');box.hidden=true;
+    if(unavailable)return;unavailable=true;clearTimeout(deadline);clearTimeout(slowTimer);hideStartup('failed');
+    document.body.dataset.sceneResources='unavailable';document.body.classList.remove('ready','entering');document.body.classList.add('no-webgl');
     document.getElementById('space').hidden=true;document.getElementById('fallback').hidden=false;
     document.getElementById('fallback-detail').textContent=reason||'The cabin could not finish loading. Reload to try again, or read all research content below.';
     for(const id of ['entry-controls','vista-control','arm-demo-entry','arm-demo-controls'])document.getElementById(id).hidden=true;
@@ -45,12 +52,16 @@
       stage('revealing');
       if(!motion.matches&&box.animate){const fade=box.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease-out',fill:'forwards'});await fade.finished.catch(()=>{});}
       if(unavailable)return;
-      revealed=true;box.hidden=true;box.setAttribute('aria-busy','false');block(false);stage('ready');document.body.dataset.sceneResources=degraded.size?'partial':'ready';
+      revealed=true;hideStartup('ready');document.body.dataset.sceneResources=degraded.size?'partial':'ready';
       revealScene();window.dispatchEvent(new Event('suite-startup-ready'));
     }catch(error){console.warn('Cabin startup failed:',error);fallback('The 3D view could not be prepared. Reload to try again, or use the research links below.');}
   }
   function complete(name,failed=false){tasks.set(name,true);if(failed)failures.add(name);paint();queueMicrotask(launch);}
-  const slowTimer=setTimeout(()=>{slow=true;paint();},12000);
+  const slowTimer=setTimeout(()=>{
+    const help=document.getElementById('scene-load-help');
+    help.textContent='The 3D cabin is taking longer than usual. The profile and papers are ready to read.';
+    help.hidden=false;
+  },12000);
   // A deadline is an error exit, not artificial progress or an entrance delay.
   const deadline=setTimeout(()=>fallback('Loading exceeded the startup time limit. Reload to try again, or read the full research content below.'),90000);
   window.suiteHealth={

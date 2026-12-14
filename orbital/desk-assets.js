@@ -1,6 +1,6 @@
-import {createKeyboard} from './desk-inputs.js?v=7979d33756ad1ab8';
-import {createCoffeeMug} from './coffee-mug.js?v=3ce9d4bcd729f67b';
-import {createResearchArm} from './research-arm.js?v=4595f80e5861bbed';
+import {createKeyboard} from './desk-inputs.js?v=249e94c8bd3c7a17';
+import {createCoffeeMug} from './coffee-mug.js?v=9664f71aa660cad0';
+import {createResearchArm} from './research-arm.js?v=92c97df6c97729ef';
 import { RoundedBoxGeometry } from './vendor/DeskRoundedBoxGeometry.js';
 
 /** Original desktop models. Metres, +Y up, +Z toward the seated viewer.
@@ -84,46 +84,125 @@ export function createDeskAssets(THREE, maps = {}) {
 
   // A thin enclosure can have generous plan-view corners without a swollen edge.
   function enclosure(p,w,h,d,r,mat,pos,name) {
-    const bevel=Math.min(.0012,d*.15),x=w/2-bevel,y=h/2-bevel,rr=r-bevel;
+    const bevel=Math.min(.002,d*.27),x=w/2-bevel,y=h/2-bevel,rr=r-bevel;
     const s=new THREE.Shape();s.moveTo(-x+rr,-y);s.lineTo(x-rr,-y);
     s.quadraticCurveTo(x,-y,x,-y+rr);s.lineTo(x,y-rr);s.quadraticCurveTo(x,y,x-rr,y);
     s.lineTo(-x+rr,y);s.quadraticCurveTo(-x,y,-x,y-rr);s.lineTo(-x,-y+rr);s.quadraticCurveTo(-x,-y,-x+rr,-y);
-    const g=new THREE.ExtrudeGeometry(s,{depth:d-2*bevel,steps:1,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:10});
+    const g=new THREE.ExtrudeGeometry(s,{depth:d-2*bevel,steps:1,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:6});
     g.translate(0,0,-d/2+bevel);return part(p,g,mat,pos,name);
   }
 
-  // Monitors: metal rear shell, molded front carrier, inset LCD, structural stand.
+  const satin=standard('#c7c3b8',.35,.63,{roughnessMap:brushing});
+  const polished=standard('#e4d5b9',.21,.73,{roughnessMap:brushing});
+  const slate=standard('#41474b',.41,.46,{roughnessMap:brushing});
+  const indicator=standard('#91cabb',.32,.1,{emissive:'#95f6dc',emissiveIntensity:.8});
+
+  // Keep the glass on the LCD itself so a ray always finds the original UVs.
+  function panelGlass(map) {
+    if(!map)return standard('#0d1619',.32,0);
+    const glass=standard('#a7a7a7',.32,0,{map,emissive:'#ffffff',emissiveMap:map,
+      emissiveIntensity:.65,clearcoat:.12,clearcoatRoughness:.27,specularIntensity:.28});
+    glass.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        #ifdef USE_MAP
+          float facing = 1.0 - saturate(dot(normal, geometryViewDir));
+          float skylight = smoothstep(.48, .95, vMapUv.y - .23*vMapUv.x + .05*geometryViewDir.x);
+          outgoingLight += vec3(.72, .88, 1.) * (.006*skylight + .015*facing);
+        #endif
+        #include <opaque_fragment>
+      `);
+    };
+    return glass;
+  }
+
+  // The stacked plates share a clipped footprint, with a reveal below the cap.
+  function plate(g,w,d,y,h,cut,b,material,name) {
+    const x=w/2-b,z=d/2-b;
+    const contour=new THREE.Shape();
+    contour.moveTo(-x+cut,-z);contour.lineTo(x-cut,-z);contour.lineTo(x,-z+cut);
+    contour.lineTo(x,z-cut);contour.lineTo(x-cut,z);contour.lineTo(-x+cut,z);
+    contour.lineTo(-x,z-cut);contour.lineTo(-x,-z+cut);contour.closePath();
+    const geometry=new THREE.ExtrudeGeometry(contour,{depth:h-2*b,bevelThickness:b,bevelSize:b,bevelSegments:1});
+    geometry.rotateX(-Math.PI/2);
+    part(g,geometry,material,[0,y+b,-.026],name);
+  }
+
+  function stand(g,w,d,mountY) {
+    const cut=d*.13,seatZ=-.026-d*.15;
+    for(const sign of [-1,1])for(const z of [-d*.3,d*.3])
+      rb(g,.025,.0035,.017,.0014,materials.rubber,[sign*w*.36,.00175,z-.026],'Non-slip foot',1);
+    plate(g,w-.007,d-.007,.0035,.0035,cut,.0008,slate,'Foot undercut');
+    plate(g,w,d,.007,.009,cut,.0025,satin,'Machined counterweight');
+    plate(g,w-.004,d-.004,.016,.0022,cut,.0008,polished,'Diamond-cut rim');
+    plate(g,w-.013,d-.013,.0182,.0018,cut,.0006,slate,'Inset top plate');
+    const pivotZ=-.052,shaft=w*.29+.02;
+    rb(g,shaft-.008,.058,.024,.005,satin,[0,mountY+.012,-.036],'Rear tilt bracket');
+    cyl(g,.013,.013,shaft,slate,[0,mountY,pivotZ],'Tilt pivot').rotation.z=Math.PI/2;
+    for(const sign of [-1,1]){
+      const x=sign*w*.18,post=w*.072+.004;
+      rb(g,post+.013,.006,.037,.002,materials.gasket,[x,.022,seatZ],'Post seat',1);
+      rb(g,post+.009,.008,.033,.003,satin,[x,.028,seatZ],'Milled collar',1);
+      beam(g,[x,.029,seatZ],[sign*w*.095,mountY,pivotZ],post,.021,.003,satin,'Splayed support');
+      cyl(g,.010,.010,.002,polished,[sign*(shaft/2+.001),mountY,pivotZ],'Pivot cap').rotation.z=Math.PI/2;
+      screw(g,sign*(shaft/2+.002),mountY,pivotZ,.003,'x',sign);
+    }
+    tube(g,[[0,mountY-.014,-.043],[0,mountY*.57,-.06],[.009,.036,-.071],
+      [.02,.025,-.026-d*.51],[.035,.006,-.033-d*.5]],.0028,materials.rubber,'Display power cable');
+  }
+
+  // All fixed hardware is local to one display. Keep only one draw per finish.
+  function batchHardware(g,screen) {
+    const batches=new Map();
+    for(const mesh of g.children){
+      if(mesh===screen)continue;
+      if(!batches.has(mesh.material))batches.set(mesh.material,[]);
+      batches.get(mesh.material).push(mesh);
+    }
+    for(const [material,pieces] of batches){
+      if(pieces.length<2)continue;
+      const geometries=pieces.map(mesh=>{
+        mesh.updateMatrix();
+        const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
+        return geo.applyMatrix4(mesh.matrix);
+      });
+      const merged=new THREE.BufferGeometry();
+      for(const key of ['position','normal','uv']){
+        const attrs=geometries.map(geo=>geo.getAttribute(key));
+        const data=new Float32Array(attrs.reduce((n,a)=>n+a.array.length,0));
+        let offset=0;
+        for(const a of attrs){data.set(a.array,offset);offset+=a.array.length;}
+        merged.setAttribute(key,new THREE.BufferAttribute(data,attrs[0].itemSize));
+      }
+      g.remove(...pieces);
+      part(g,merged,material,[0,0,0],pieces[0].name).userData.sourceNames=pieces.map(m=>m.name);
+      for(const geo of geometries)geo.dispose();
+    }
+  }
+
   function display(name,width,screenWidth,screenHeight,height,centerY,baseW,baseD,map) {
     const g=group(name),bodyH=screenHeight+.026,faceZ=.0165;
-    enclosure(g,width,bodyH,.025,.010,materials.aluminum,[0,centerY,-.003],'Anodized rear housing');
-    enclosure(g,width-.0015,bodyH-.0015,.007,.009,materials.abs,[0,centerY,.010],'Matte front bezel');
+    enclosure(g,width,bodyH,.025,.011,satin,[0,centerY,-.003],'Anodized rear housing');
+    enclosure(g,width-.0006,bodyH-.0006,.0035,.0107,polished,[0,centerY,.01115],'Polished perimeter');
+    enclosure(g,width-.005,bodyH-.005,.003,.0085,slate,[0,centerY,.0142],'Graphite front bezel');
     // Back cover bulges only around electronics; outer edge stays thin.
     rb(g,width*.73,bodyH*.62,.012,.005,materials.graphite,[0,centerY-.012,-.019],'Rear electronics cover');
     const screenY=centerY+.0045;
-    rb(g,screenWidth+.003,screenHeight+.003,.0015,.0007,materials.gasket,[0,screenY,faceZ-.001],'Display perimeter gasket');
-    const screenMaterial=map ? standard('#ffffff',.32,0,{map,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.24,clearcoat:.12,clearcoatRoughness:.25}) : standard('#0d1619',.32,0);
-    const screen=part(g,new THREE.PlaneGeometry(screenWidth,screenHeight),screenMaterial,[0,screenY,faceZ],'LCD image surface');
+    enclosure(g,screenWidth+.006,screenHeight+.006,.0014,.003,materials.gasket,[0,screenY,.0156],'Display perimeter gasket');
+    // Split at the midline so the triangle seam does not cross the central targets.
+    const screen=part(g,new THREE.PlaneGeometry(screenWidth,screenHeight,2,1),panelGlass(map),[0,screenY,faceZ],'LCD image surface');
     screen.castShadow=false;screen.receiveShadow=false;
-    // Base rests on four visibly distinct rubber pads.
-    for(const x of [-baseW*.36,baseW*.36])for(const z of [-baseD*.3,baseD*.3])
-      rb(g,.025,.0035,.017,.0014,materials.rubber,[x,.00175,z-.026],'Non-slip foot');
-    rb(g,baseW,.014,baseD,.006,materials.aluminum,[0,.0105,-.026],'Weighted aluminum foot',3);
-    rb(g,baseW-.01,.002,baseD-.01,.0008,materials.graphite,[0,.018,-.026],'Base top insert');
-    // Stand runs continuously from the foot to a pivot bolted to the rear casing.
-    const mountY=centerY-.036;
-    beam(g,[0,.016,-.06],[0,mountY-.018,-.051],width*.060,.022,.004,materials.aluminum,'Solid stand column');
-    rb(g,width*.088,.058,.021,.006,materials.aluminum,[0,mountY,-.039],'VESA tilt bracket');
-    const hinge=cyl(g,.012,.012,width*.083,materials.graphite,[0,mountY-.016,-.045],'Tilt hinge');hinge.rotation.z=Math.PI/2;
-    for(const s of [-1,1]) { const cap=cyl(g,.0095,.0095,.0016,materials.hardware,[s*width*.044,mountY-.016,-.045],'Hinge end cap');cap.rotation.z=Math.PI/2; }
-    rb(g,.015,.030,.0018,.0008,materials.gasket,[0,mountY*.45,-.064],'Stand cable guide');
-    tube(g,[[0,mountY-.035,-.054],[.011,mountY*.58,-.067],[.009,.032,-.073],[.036,.006,-baseD*.7]],.0028,materials.rubber,'Display power cable');
+    stand(g,baseW,baseD,centerY-.052);
     // Recessed lower rear vents and two actual port wells.
     const ventCount=width>.5?19:11;
-    for(let i=0;i<ventCount;i++)rb(g,.0014,.020,.0012,.0004,materials.recess,[(i-(ventCount-1)/2)*.008,centerY-bodyH*.30,-.0256],'Rear vent slot',1);
-    for(const x of [-.025,.018])rb(g,.024,.007,.002,.0008,materials.recess,[x,centerY-bodyH*.36,-.0256],'Recessed display input');
-    for(const x of [-width*.34,width*.34])screw(g,x,centerY-bodyH*.35,-.0165,.0018);
-    // Tiny neutral status aperture, no decorative glow.
-    rb(g,.0035,.0012,.001,.0003,materials.edge,[width*.44,centerY-bodyH*.46,.014],'Status aperture',1);
+    const slot=geo('vent',()=>new THREE.BoxGeometry(.002,.014,.0012));
+    for(let i=0;i<ventCount;i++)part(g,slot,materials.recess,[(i-(ventCount-1)/2)*.008,centerY-bodyH*.26-.012,-.0253],'Rear vent slot');
+    for(const x of [-.025,.018])rb(g,.024,.007,.002,.0008,materials.recess,[x,centerY-bodyH*.39,-.0159],'Recessed display input',1);
+    for(const x of [-width*.34,width*.34])screw(g,x,centerY-bodyH*.39,-.0158,.0018,'z',-1);
+    const chin=centerY-bodyH*.5+.0085,ledX=width/2-.035;
+    rb(g,.025,.005,.0015,.0007,materials.gasket,[ledX,chin,.0159],'Status aperture',1);
+    rb(g,.012,.0028,.001,.00045,indicator,[ledX+.004,chin,.0166],'Power indicator',1);
+    for(let i=0;i<3;i++)rb(g,.013,.0026,.001,.00045,materials.gasket,[-ledX+i*.017,chin,.0159],'Speaker grille',1);
+    batchHardware(g,screen);
     g.userData.screen={width:screenWidth,height:screenHeight,position:[0,screenY,faceZ],rotation:[0,0,0]};
     return {group:g,screen:{...g.userData.screen,mesh:screen},height};
   }

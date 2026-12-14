@@ -434,7 +434,24 @@
       "aliases": [
         "RynnVLA-002"
       ],
-      "displayNote": "The accepted title of RynnVLA-002."
+      "displayNote": "The accepted title of RynnVLA-002.",
+      "authors": [
+        "Jun Cen",
+        "Siteng Huang",
+        "Yuqian Yuan",
+        "Kehan Li",
+        "Hangjie Yuan",
+        "Chaohui Yu",
+        "Bohan Hou",
+        "Yuming Jiang",
+        "Jiayan Guo",
+        "Xin Li",
+        "Hao Luo",
+        "Fan Wang",
+        "Deli Zhao",
+        "Hao Chen"
+      ],
+      "authorSource": "https://arxiv.org/abs/2511.17502"
     },
     {
       "id": "embodied_spatiotemporal_neurips_2026",
@@ -451,8 +468,25 @@
       ],
       "sources": [
         "https://openreview.net/forum?id=OBDBEkTysD",
-        "https://openreview.net/profile?id=%7EJiayan_Guo1"
-      ]
+        "https://openreview.net/profile?id=%7EJiayan_Guo1",
+        "https://hbhalpha.github.io/"
+      ],
+      "authors": [
+        "Minghao Zhu",
+        "Zhikai Wang",
+        "Ronghao Dang",
+        "Bohan Hou",
+        "Jiangpin Liu",
+        "Kehan Li",
+        "Jiayan Guo",
+        "Sicong Leng",
+        "Yunxuan Mao",
+        "Yuqian Yuan",
+        "Xiao Lin",
+        "Xin Li",
+        "Deli Zhao"
+      ],
+      "authorSource": "https://hbhalpha.github.io/"
     },
     {
       "id": "interlv_search_neurips_2026",
@@ -469,8 +503,20 @@
       ],
       "sources": [
         "https://openreview.net/forum?id=f8reCCiMzH",
-        "https://openreview.net/profile?id=%7EJiayan_Guo1"
-      ]
+        "https://openreview.net/profile?id=%7EJiayan_Guo1",
+        "https://arxiv.org/abs/2605.07510"
+      ],
+      "authors": [
+        "Bohan Hou",
+        "Jiuning Gu",
+        "Jiayan Guo",
+        "Ronghao Dang",
+        "Sicong Leng",
+        "Xin Li",
+        "Xuemeng Song",
+        "Jianfei Yang"
+      ],
+      "authorSource": "https://arxiv.org/abs/2605.07510"
     },
     {
       "id": "rynnvla_001_2026",
@@ -487,7 +533,23 @@
         "https://arxiv.org/abs/2509.15212",
         "https://ras.papercept.net/conferences/conferences/ICRA26/program/ICRA26_ContentListWeb_3.html"
       ],
-      "verifiedAt": "2026-10-18"
+      "verifiedAt": "2026-10-18",
+      "authors": [
+        "Yuming Jiang",
+        "Siteng Huang",
+        "Shengke Xue",
+        "Yaxi Zhao",
+        "Jun Cen",
+        "Sicong Leng",
+        "Kehan Li",
+        "Jiayan Guo",
+        "Kexiang Wang",
+        "Mingxiu Chen",
+        "Fan Wang",
+        "Deli Zhao",
+        "Xin Li"
+      ],
+      "authorSource": "https://arxiv.org/abs/2509.15212"
     },
     {
       "id": "worldvla_preprint_2025",
@@ -503,7 +565,22 @@
       "sources": [
         "https://arxiv.org/abs/2506.21539"
       ],
-      "verifiedAt": "2026-10-18"
+      "verifiedAt": "2026-10-18",
+      "authors": [
+        "Jun Cen",
+        "Chaohui Yu",
+        "Hangjie Yuan",
+        "Yuming Jiang",
+        "Siteng Huang",
+        "Jiayan Guo",
+        "Xin Li",
+        "Yibing Song",
+        "Hao Luo",
+        "Fan Wang",
+        "Deli Zhao",
+        "Hao Chen"
+      ],
+      "authorSource": "https://arxiv.org/abs/2506.21539"
     },
     {
       "id": "medgr2_2026",
@@ -517,9 +594,16 @@
         "Jiayan Guo"
       ],
       "sources": [
-        "https://ojs.aaai.org/index.php/AAAI/article/view/40125"
+        "https://ojs.aaai.org/index.php/AAAI/article/view/40125",
+        "https://arxiv.org/abs/2508.20549"
       ],
-      "verifiedAt": "2026-10-18"
+      "verifiedAt": "2026-10-18",
+      "authors": [
+        "Weihai Zhi",
+        "Jiayan Guo",
+        "Shangyang Li"
+      ],
+      "authorSource": "https://arxiv.org/abs/2508.20549"
     },
     {
       "id": "affordance_grasping_2026",
@@ -533,9 +617,26 @@
         "Jiayan Guo"
       ],
       "sources": [
-        "https://doi.org/10.1609/aaai.v40i15.38313"
+        "https://doi.org/10.1609/aaai.v40i15.38313",
+        "https://ojs.aaai.org/index.php/AAAI/article/download/38313/42275"
       ],
-      "verifiedAt": "2026-10-18"
+      "verifiedAt": "2026-10-18",
+      "authors": [
+        "Haoyu Zhao",
+        "Linghao Zhuang",
+        "Xingyue Zhao",
+        "Cheng Zeng",
+        "Haoran Xu",
+        "Yuming Jiang",
+        "Jun Cen",
+        "Kexiang Wang",
+        "Jiayan Guo",
+        "Siteng Huang",
+        "Xin Li",
+        "Deli Zhao",
+        "Hua Zou"
+      ],
+      "authorSource": "https://ojs.aaai.org/index.php/AAAI/article/download/38313/42275"
     },
     {
       "id": "evidence_mental_health_2026",
@@ -553,7 +654,17 @@
         "https://arxiv.org/html/2608.31014v1"
       ],
       "verifiedAt": "2026-10-18",
-      "displayNote": "Acceptance information follows the authors’ arXiv metadata."
+      "displayNote": "Acceptance information follows the authors’ arXiv metadata.",
+      "authors": [
+        "Chengyuan Gao",
+        "Jiang Wu",
+        "Tao Lu",
+        "Jiayan Guo",
+        "Mingkun Xu",
+        "Tianyi Zang",
+        "Shangyang Li"
+      ],
+      "authorSource": "https://arxiv.org/abs/2608.31014"
     },
     {
       "id": "unveil_2025",
@@ -569,7 +680,17 @@
       "sources": [
         "https://aclanthology.org/2025.acl-long.1166/"
       ],
-      "verifiedAt": "2026-10-18"
+      "verifiedAt": "2026-10-18",
+      "authors": [
+        "Hao Sun",
+        "Yingyan Hou",
+        "Jiayan Guo",
+        "Bo Wang",
+        "Chunyu Yang",
+        "Jinsong Ni",
+        "Yan Zhang"
+      ],
+      "authorSource": "https://aclanthology.org/2025.acl-long.1166/"
     },
     {
       "id": "subgraph_federated_ib_2025",
@@ -586,7 +707,12 @@
         "https://doi.org/10.1145/3737879",
         "https://www.gdiist.cn/en/research/lab_member_detail/46"
       ],
-      "verifiedAt": "2026-10-18"
+      "verifiedAt": "2026-10-18",
+      "authors": [
+        "Shangyang Li",
+        "Jiayan Guo"
+      ],
+      "authorSource": "https://www.gdiist.cn/en/research/lab_member_detail/46"
     }
   ],
   "updatedAt": "2026-10-18"

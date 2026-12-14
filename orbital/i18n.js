@@ -1,5 +1,61 @@
 // English remains the source of truth; only explicitly catalogued UI and prose are localized.
 const zh={
+  "Desk lamp on": "台灯已开",
+  "Desk lamp off": "台灯已关",
+  "Desk lamp": "台灯",
+  "Agentic search": "智能体搜索",
+  "Embodied reasoning": "具身推理",
+  "World modeling": "世界建模",
+  "Robot control": "机器人控制",
+  "Notepad": "便签本",
+  "Write on the notepad": "打开便签本记录想法",
+  "Save .txt": "导出文本",
+  "Write a thought or a question…": "写下想法或问题…",
+  "Kept in this tab until you reload.": "内容仅在当前标签页中保留，刷新即清空。",
+  "Switch to plain reading": "切换到纯文字阅读",
+  "Previous page": "上一页",
+  "Previous year filter": "上一个年份选项",
+  "Next year filter": "下一个年份选项",
+  "Next page": "下一页",
+  "06 / NOTEPAD": "06 / 便签本",
+  "Opening the notepad…": "正在打开便签本…",
+  "Co-author · 2025": "共同作者 · 2025",
+  "A single autoregressive model generates robot actions and predicts the video frames that follow. This lets the robot anticipate how an action will change the scene.": "同一个自回归模型既生成机器人动作，也预测接下来的视频帧，让机器人可以预判动作会如何改变当前场景。",
+  "The 2025 WorldVLA preprint preceded RynnVLA-002. The two projects now share a code repository.": "2025 年的 WorldVLA 是 RynnVLA-002 的前序工作。两个项目现共用同一代码仓库。",
+  "Co-author · ICRA 2026 (001) · NeurIPS 2026 (002)": "共同作者 · ICRA 2026（001）· NeurIPS 2026（002）",
+  "transfers first-person videos of human manipulation to robot control using trajectory modeling and ActionVAE.": "利用轨迹建模和 ActionVAE，将人类第一视角操作视频中学到的经验迁移到机器人控制中。",
+  "builds on WorldVLA. It uses a wrist camera, robot state and a continuous Action Transformer to predict actions and future observations together.": "基于 WorldVLA，结合腕部相机、机器人自身状态和连续动作 Transformer，联合预测动作与未来观测。",
+
+  "My goal is to build general-purpose agents that can autonomously learn, reason, and act across digital and physical worlds.": "我的目标是构建能在数字世界和物理世界中自主学习、推理和行动的通用智能体。",
+  "How can agents recover from mistakes during a long task? At Tencent, I study agent harnesses, recursive self-improvement, and how multiple agents work together.": "智能体在长程任务中犯了错，如何发现并纠正？我在腾讯研究智能体运行框架（Harness）、递归式自我改进和多智能体协作。",
+  "Agentic search is one way agents use tools to gather evidence.": "智能体可以通过搜索等工具收集证据。",
+  "trains agents to refine queries with a simulated search engine.": "利用模拟搜索引擎训练智能体改进检索词。",
+  "tests whether images change what an agent searches for next.": "评测图像证据能否改变智能体下一步的搜索内容。",
+  "How does a robot turn what it sees into a plan?": "机器人如何根据观察到的场景制定计划？",
+  "reasons about space and time.": "负责时空推理，",
+  "and": "和",
+  "connect perception to action.": "将感知与动作联系起来。",
+  "Future research": "未来研究",
+  "How could an Agent OS let agents share tools and task state? Could generative interfaces (GenUI) help people inspect a plan and change it mid-task?": "如何让多个智能体通过 Agent OS 共享工具和任务状态？能否借助生成式界面（GenUI），让人在执行过程中查看并调整计划？",
+  "Agent Foundations": "智能体基础",
+  "Digital Intelligence": "数字世界智能",
+  "Physical Intelligence": "物理世界智能",
+  "Agent harnesses, self-improvement and collaboration": "智能体运行框架、自我改进与协作",
+  "Agentic search, tool use and visual evidence": "智能体搜索、工具使用与视觉证据",
+  "Perception, planning and robot control": "感知、规划与机器人控制",
+  "Jiayan Guo · AI Agents & Robotics": "Jiayan Guo · 智能体与机器人",
+  "Skip to research profile": "跳转到学术主页",
+  "AI researcher at Tencent": "腾讯 AI 研究员",
+  "Research profile": "学术主页",
+  "Profile": "学术主页",
+  "The 3D cabin is taking longer than usual. The profile and papers are ready to read.": "三维太空舱加载较慢，可直接打开上方的学术主页和论文列表。",
+  "At Tencent, I study how general-purpose agents plan, use tools and recover from mistakes over long tasks. My research covers agent harnesses, recursive self-improvement and multi-agent systems.": "我在腾讯研究通用智能体如何在长程任务中制定计划、使用工具并纠正错误，重点关注智能体运行框架、递归式自我改进和多智能体系统。",
+  "At Alibaba DAMO Academy, I was the corresponding author of ZeroSearch and one of the project leads of RynnBrain.": "在阿里巴巴达摩院工作期间，我担任 ZeroSearch 的通讯作者，也是 RynnBrain 的项目负责人之一。",
+  "I earned my Ph.D. in Intelligence Science and Technology from Peking University in 2024.": "我于 2024 年在北京大学获得智能科学与技术博士学位。",
+  "16 July 2026": "2026 年 7 月 16 日",
+  "9 February 2026": "2026 年 2 月 9 日",
+  "RynnBrain 1.1 released, with model checkpoints and a technical report.": "RynnBrain 1.1 发布，同步提供模型权重和技术报告。",
+  "RynnBrain released, with open-source code and model checkpoints.": "RynnBrain 发布，代码与模型权重同步开放。",
   "Across both, I focus on how agents learn from interaction feedback rather than static demonstrations, and how they organize tools and multi-step workflows. The same view applies to decision-making agents in real markets: generative auto-bidding (KDD 2024) plans a whole bidding trajectory at once and was tested online on Alibaba's advertising platform. The long-term goal is agents that carry out long-horizon tasks reliably in complex environments.": "在这两条主线上，我关注智能体如何从交互反馈而非静态示范中学习，以及如何组织工具与多步骤工作流。同样的思路也适用于真实市场中的决策智能体：生成式自动竞价（KDD 2024）一次性规划整条出价轨迹，并在阿里巴巴广告平台进行了线上测试。长期目标是让智能体在复杂环境中可靠地完成长程任务。",
   "I previously worked on graph learning and recommender systems.": "此前，我也研究图学习与推荐系统。",
   "Generative auto-bidding (AIGB): DiffBid treats an advertiser's bidding over a campaign as one trajectory and generates it with a conditional diffusion model, avoiding the error that builds up step by step in Markovian RL. In an online A/B test on Alibaba's advertising platform it raised GMV by 2.81% and ROI by 3.36%.": "生成式自动竞价（AIGB）：DiffBid 将广告主在一次投放周期内的出价视为一条完整轨迹，用条件扩散模型直接生成，避免马尔可夫式强化学习中逐步累积的误差。在阿里巴巴广告平台的线上 A/B 测试中，GMV 提升 2.81%，ROI 提升 3.36%。",
@@ -380,7 +436,7 @@ const zh={
   "Read on the personal screen; hold Shift for plain reading": "在个人屏幕中阅读；按住 Shift 可使用普通阅读模式",
   "Read on the research terminal; hold Shift for plain reading": "在研究终端中阅读；按住 Shift 可使用普通阅读模式",
   "Open the research notebook; hold Shift for plain reading": "打开研究札记；按住 Shift 可使用普通阅读模式",
-  "First-person 3D cabin at a desk. Drag or use arrow keys to look 30 degrees left or right and 15 degrees up or down. Press Home to recenter. Select the robot arm for Pick-up demo. Select another desk object or press 1 through 4 to read.": "书桌旁的第一人称三维太空舱。拖动或使用方向键可左右转动 30 度、上下转动 15 度。按 Home 回到原视角。选择机械臂可进入抓取演示；选择其他桌面物体或按 1 至 4 阅读内容。",
+  "First-person 3D cabin at a desk. Drag or use arrow keys to look 30 degrees left or right and 15 degrees up or down. Press Home to recenter. Select the robot arm for Pick-up demo. Press 1 through 4 to read, 5 to write on the notepad, or 6 to toggle the lamp.": "书桌旁的第一人称三维太空舱。拖动或使用方向键可左右转动 30 度、上下转动 15 度。按 Home 回到原视角。选择机械臂可进入抓取演示；按 1 至 4 阅读，按 5 打开便签本，按 6 开关台灯。",
   "Jiayan Guo homepage": "Jiayan Guo 主页",
   "Main navigation": "主导航",
   "Selected work and contributions": "代表工作与贡献",
@@ -418,7 +474,7 @@ const zh={
   'use strict';
   const storageKey='orbital-language-v1',reverse=new Map(Object.entries(zh).map(([en,cn])=>[cn,en]));
   let language='en';try{if(localStorage.getItem(storageKey)==='zh')language='zh';}catch{/* English remains the default when storage is unavailable. */}
-  const originals=new WeakMap(),attrs=new WeakMap(),observedAttributes=['aria-label','title','alt','data-label'];
+  const originals=new WeakMap(),attrs=new WeakMap(),observedAttributes=['aria-label','title','alt','data-label','placeholder'];
   const normalize=value=>value.trim().replace(/\s+/g,' ');
   function chinese(source){
     if(Object.hasOwn(zh,source))return zh[source];
@@ -455,7 +511,7 @@ const zh={
     if(!root?.isConnected||ignored(root))return;
     if(root.nodeType===3){text(root,force);return;}
     if(root.nodeType!==1)return;
-    for(const el of [root,...root.querySelectorAll('[aria-label],[title],[alt],[data-label]')])for(const name of observedAttributes)attribute(el,name,force);
+    for(const el of [root,...root.querySelectorAll('[aria-label],[title],[alt],[data-label],[placeholder]')])for(const name of observedAttributes)attribute(el,name,force);
     const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walk.nextNode())text(walk.currentNode,force);
   }
   let control,dock;
@@ -490,5 +546,7 @@ const zh={
     const roots=new Set();for(const r of records){if(r.type==='attributes'){if(observedAttributes.includes(r.attributeName))attribute(r.target,r.attributeName);}else if(r.type==='characterData')text(r.target);else for(const n of r.addedNodes)roots.add(n);}
     for(const root of roots)scan(root);controls();
   }).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...observedAttributes,'open','data-object','data-startup','data-object-focus','data-scene-language']});
-  scan(document.documentElement);document.addEventListener('DOMContentLoaded',()=>{scan(document.documentElement);controls();});
+  scan(document.documentElement);
+  // A deferred page-specific catalog may add translations before DOMContentLoaded.
+  document.addEventListener('DOMContentLoaded',()=>{scan(document.documentElement,true);controls();});
 })();

@@ -4,46 +4,45 @@ export const ENTRY_DURATION=5000;
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ease=v=>{const t=clamp(v);return t*t*t*(t*(t*6-15)+10);};
 
-// World-space route: stay behind the hull until aligned with the open aft hatch.
-// Arc-length sampling avoids abrupt speed changes at the individual waypoints.
+// A continuous camera move. Separate the cross-track motion from the forward
+// dolly so the camera can round the turn before reaching the open hatch.
 export function createEntryFlight(THREE,seat,target) {
-  const route=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-13.8,7.3,16.7),
-    new THREE.Vector3(-9,4.6,12.5),
-    new THREE.Vector3(-4.9,2.7,9.4),
-    new THREE.Vector3(-2.72,1.65,7.25),
-    new THREE.Vector3(-2.72,1.65,6.25),
-    new THREE.Vector3(-2.72,1.65,4.35),
-    new THREE.Vector3(-2.72,1.65,2.35),
-    seat.clone()
-  ],false,'centripetal');
-  route.arcLengthDivisions=500;route.updateArcLengths();
-  const exteriorLook=new THREE.Vector3(-.6,1.8,1.2),hatchLook=new THREE.Vector3(-2.72,1.6,4.8),look=new THREE.Vector3();
-  const framedRoutes=new Map();
+  const start=new THREE.Vector3(-13.8,7.3,16.7);
+  const opening=new THREE.Vector3(-.6,1.8,1.2).sub(start);
+  const distance=opening.length();
+  opening.normalize();
+  const throughWindow=new THREE.Vector3(.036,-.016,-1).normalize();
+  const desk=target.clone().sub(seat).normalize();
+  const direction=new THREE.Vector3(),look=new THREE.Vector3();
+  const maxBank=THREE.MathUtils.degToRad(1.55);
   return {
     duration:ENTRY_DURATION,
     sample(progress,camera) {
-      const p=clamp(progress),u=ease(p);
-      // Narrow screens start farther out, along an arc-length sampled route,
-      // so the larger wings fit without a sudden zoom during the approach.
-      const halfWidth=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect;
-      const framing=Math.max(1,.78/Math.max(.15,halfWidth));
-      let activeRoute=route;
-      if(framing>1){
-        const key=framing.toFixed(4);
-        if(!framedRoutes.has(key)){
-          const points=route.points.map(p=>p.clone());
-          points[0].sub(exteriorLook).multiplyScalar(framing).add(exteriorLook);
-          points[1].sub(exteriorLook).multiplyScalar(1+(framing-1)*.45).add(exteriorLook);
-          const framed=new THREE.CatmullRomCurve3(points,false,'centripetal');framed.arcLengthDivisions=500;framed.updateArcLengths();framedRoutes.set(key,framed);
-        }
-        activeRoute=framedRoutes.get(key);
+      const p=clamp(progress);
+      if(p===1){
+        camera.position.copy(seat);camera.lookAt(target);camera.updateMatrixWorld();return;
       }
-      activeRoute.getPointAt(u,camera.position);
-      if(u<.45)look.copy(exteriorLook).lerp(hatchLook,ease(u/.45));
-      else look.copy(hatchLook).lerp(target,ease((u-.45)/.55));
-      if(p===1){camera.position.copy(seat);look.copy(target);}
-      camera.lookAt(look);camera.updateMatrixWorld();
+      // Hold back the axial approach until the doors have cleared. All tracks
+      // have zero speed and acceleration at their start and end.
+      const track=ease(p/.67),dolly=ease(p-.21*p*(1-p));
+      const settle=ease((p-.61)/.39),drift=track*(1-settle);
+      camera.position.lerpVectors(start,seat,track);
+      camera.position.x+=.025*drift;
+      camera.position.y+=.09*drift;
+      camera.position.z=THREE.MathUtils.lerp(start.z,seat.z,dolly);
+
+      // Pan by direction, never by a nearby point that can whip past the lens.
+      // Glimpse the horizon through the hatch, then lower the gaze to the desk.
+      const pan=ease((p-.155)/.575);
+      direction.lerpVectors(opening,throughWindow,pan).lerp(desk,settle).normalize();
+      // Back up along the view axis on portrait screens to frame both wings.
+      // Every screen reaches the same trajectory as it crosses the threshold.
+      const halfWidth=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect;
+      const extra=Math.max(0,.78/Math.max(.15,halfWidth)-1);
+      camera.position.addScaledVector(direction,-distance*extra*(1-ease(p/.63)));
+      camera.lookAt(look.copy(camera.position).add(direction));
+      camera.rotateZ(maxBank*4*track*(1-track));
+      camera.updateMatrixWorld();
     }
   };
 }

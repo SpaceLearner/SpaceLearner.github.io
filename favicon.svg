@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#20342d"/><text x="12" y="44" fill="#f5f3ec" font-family="Georgia,serif" font-size="39" letter-spacing="-5">jg</text><circle cx="51" cy="44" r="3" fill="#9abdac"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#101f3d"/>
+  <g transform="rotate(-28 32 32)" stroke="#e8efff" stroke-width="3" fill="none">
+    <circle cx="32" cy="32" r="17"/>
+    <ellipse cx="32" cy="32" rx="30" ry="8"/>
+    <circle cx="52" cy="26" r="5" fill="#ffae68" stroke="#101f3d" stroke-width="1.5"/>
+  </g>
+</svg>

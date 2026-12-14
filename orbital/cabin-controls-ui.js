@@ -3,11 +3,11 @@
   const menu=document.createElement('details');menu.id='cabin-menu';
   const summary=document.createElement('summary');summary.textContent='Cabin controls';
   const panel=document.createElement('div');panel.className='cabin-menu-panel';
-  menu.append(summary,panel);tools.prepend(menu);
+  menu.append(summary,panel);tools.append(menu);
   panel.append(top.querySelector('nav'),document.getElementById('vista-control'),document.querySelector('.view-controls'));
   const arm=document.createElement('button');arm.type='button';arm.textContent='Robot arm';arm.dataset.armShortcut='';
   arm.addEventListener('click',()=>{menu.open=false;document.getElementById('arm-demo-entry').click();});
-  panel.append(arm,top.querySelector('.original'));
+  panel.append(arm);
   panel.addEventListener('click',e=>{if(e.target.closest('[data-open],#entry-replay,#recenter'))menu.open=false;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open&&!document.querySelector('dialog[open]')&&document.getElementById('vista-options').hidden){menu.open=false;summary.focus();e.preventDefault();}});
   document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});

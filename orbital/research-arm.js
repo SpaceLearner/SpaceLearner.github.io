@@ -8,12 +8,12 @@ export function createResearchArm(THREE,shared) {
   robot.userData.units='metres';robot.userData.contactOrigin=true;
   const metal=(color,roughness,metalness)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const mats={
-    satin:metal('#9aa8aa',.33,.82),darkMetal:metal('#303b41',.42,.68),
-    shell:metal('#b1b8b5',.38,.22),polymer:metal('#263037',.62,0),
-    seal:metal('#101517',.88,0),steel:metal('#aab1b2',.28,.94),
-    recess:metal('#080c0e',.84,0),accent:metal('#b48a50',.53,.28)
+    satin:metal('#aeb9c0',.37,.68),darkMetal:metal('#374451',.38,.57),
+    shell:new THREE.MeshPhysicalMaterial({color:'#e9e4d8',roughness:.39,metalness:.045,clearcoat:.24,clearcoatRoughness:.28}),
+    polymer:metal('#202c37',.54,.06),seal:metal('#0f151d',.82,0),
+    steel:metal('#d4dce0',.26,.83),recess:metal('#070c12',.81,0),accent:metal('#e2ac62',.34,.62)
   };
-  for(const k of ['satin','darkMetal','steel'])mats[k].roughnessMap=shared.hardware.roughnessMap;
+  for(const k of ['satin','darkMetal','steel','accent'])mats[k].roughnessMap=shared.hardware.roughnessMap;
   for(const k of ['shell','polymer'])mats[k].roughnessMap=shared.graphite.roughnessMap;
   const pieces=[],cache=new Map(),V=p=>new THREE.Vector3(...p),Y=new THREE.Vector3(0,1,0);
   const nodes={},bindPositions={};
@@ -29,8 +29,26 @@ export function createResearchArm(THREE,shared) {
   let owner='base';
   function geometry(key,make){if(!cache.has(key))cache.set(key,make());return cache.get(key);}
   function part(g,mat,p,name){const mesh=new THREE.Mesh(g,mat);mesh.position.set(...p);mesh.name=name;mesh.userData.rigidOwner=owner;pieces.push(mesh);return mesh;}
-  function box(w,h,d,r,mat,p,name){r=Math.min(r,w*.45,h*.45,d*.45);return part(geometry(`b:${w}:${h}:${d}:${r}`,()=>new RoundedBoxGeometry(w,h,d,3,r)),mat,p,name);}
-  function cylinder(r,h,mat,p,name,axis=[0,1,0],n=40){const m=part(geometry(`c:${r}:${h}:${n}`,()=>new THREE.CylinderGeometry(r,r,h,n)),mat,p,name);m.quaternion.setFromUnitVectors(Y,V(axis).normalize());return m;}
+  function box(w,h,d,r,mat,p,name,segments=3){r=Math.min(r,w*.45,h*.45,d*.45);return part(geometry(`b:${w}:${h}:${d}:${r}:${segments}`,()=>new RoundedBoxGeometry(w,h,d,segments,r)),mat,p,name);}
+  function cylinder(r,h,mat,p,name,axis=[0,1,0],n=40,bevel=0){
+    const g=geometry(`c:${r}:${h}:${n}:${bevel}`,()=>{
+      if(!bevel)return new THREE.CylinderGeometry(r,r,h,n);
+      // Two extra rings roll highlights from the barrel to each flat face,
+      // leaving the original outside radius and axial envelope intact.
+      const body=new THREE.CylinderGeometry(r,r,h,n,3);
+      const {position,normal}=body.attributes;
+      const scale=1-bevel/r;
+      for(let i=0;i<position.count;i++){
+        const y=position.getY(i),sign=Math.sign(y);
+        if(Math.abs(y)>h/3){
+          position.setXYZ(i,position.getX(i)*scale,y,position.getZ(i)*scale);
+          normal.setXYZ(i,0,sign,0);
+        }else position.setY(i,sign*(h/2-bevel));
+      }
+      return body;
+    });
+    const m=part(g,mat,p,name);m.quaternion.setFromUnitVectors(Y,V(axis).normalize());return m;
+  }
   function fastener(p,axis=[0,0,1],r=.0026){
     const dir=V(axis).normalize();cylinder(r,.0016,mats.steel,p,'Recessed socket fastener',axis,12);
     cylinder(r*.45,.0004,mats.recess,V(p).addScaledVector(dir,.00086).toArray(),'Hex drive socket',axis,6);
@@ -39,25 +57,42 @@ export function createResearchArm(THREE,shared) {
   function link(a,b,w0,w1,d,name){
     const aa=V(a),bb=V(b),length=aa.distanceTo(bb),width=Math.max(w0,w1);
     const g=new RoundedBoxGeometry(width,length,d,4,Math.min(width,d)*.36);
-    const points=g.attributes.position;
-    for(let i=0;i<points.count;i++){const t=Math.max(0,Math.min(1,points.getY(i)/length+.5));const waist=1-.12*Math.sin(Math.PI*t);points.setX(i,points.getX(i)*(w0*(1-t)+w1*t)/width*waist);}
-    g.computeVertexNormals();
+    const {position,normal}=g.attributes,n=new THREE.Vector3();
+    for(let i=0;i<position.count;i++){
+      const x=position.getX(i),t=THREE.MathUtils.clamp(position.getY(i)/length+.5,0,1);
+      const waist=1-.12*Math.sin(Math.PI*t),taper=THREE.MathUtils.lerp(w0,w1,t)/width;
+      const scale=taper*waist,gradient=((w1-w0)/width*waist-taper*.12*Math.PI*Math.cos(Math.PI*t))/length;
+      position.setX(i,x*scale);
+      // Inverse-transpose of x' = x * scale(y). Recomputing face normals on
+      // this unindexed mesh would break the continuous highlight on each bend.
+      n.fromBufferAttribute(normal,i);n.x/=scale;n.y-=x*gradient*n.x;n.normalize();
+      normal.setXYZ(i,n.x,n.y,n.z);
+    }
     const center=aa.clone().add(bb).multiplyScalar(.5),q=new THREE.Quaternion().setFromUnitVectors(Y,bb.sub(aa).normalize());
     const body=part(g,mats.shell,center.toArray(),name+' rounded structural housing');body.quaternion.copy(q);
     // A narrow rear service cover leaves the rounded front silhouette intact.
-    const panel=box(Math.min(w0,w1)*.48,length*.58,.003,.0014,mats.polymer,center.clone().add(new THREE.Vector3(0,0,-d/2)).toArray(),name+' rear service cover');panel.quaternion.copy(q);
+    const panel=box(Math.min(w0,w1)*.48,length*.58,.003,.0014,mats.polymer,center.clone().add(new THREE.Vector3(0,0,-d/2)).toArray(),name+' rear service cover',1);panel.quaternion.copy(q);
   }
   function pivot(at,r,w,name){
-    cylinder(r,w,mats.shell,at,name+' reducer housing',[0,0,1]);
+    const axis=[0,0,1];
+    cylinder(r,w,mats.shell,at,name+' reducer housing',axis,40,r*.074);
     for(const sign of [-1,1]){
       const face=V(at).add(new THREE.Vector3(0,0,sign*(w/2+.0015)));
-      cylinder(r*.93,.004,mats.seal,face.toArray(),name+' bearing seal',[0,0,1]);
-      cylinder(r*.85,.008,mats.satin,face.clone().add(new THREE.Vector3(0,0,sign*.005)).toArray(),name+' output flange',[0,0,1]);
+      cylinder(r*.93,.004,mats.seal,face.toArray(),name+' bearing seal',axis);
+      cylinder(r*.85,.008,mats.satin,face.clone().add(new THREE.Vector3(0,0,sign*.005)).toArray(),name+' output flange',axis,40,sign===1 ? .0015 : 0);
     }
-    const front=V(at).add(new THREE.Vector3(0,0,w/2+.011));
-    cylinder(r*.58,.005,mats.darkMetal,front.toArray(),name+' shaft cap',[0,0,1]);
-    for(let i=0;i<6;i++){const a=i*Math.PI/3;fastener([at[0]+r*.73*Math.cos(a),at[1]+r*.73*Math.sin(a),front.z-.001],[0,0,1],.0023);}
-    box(r*1.38,r*1.20,.025,.009,mats.polymer,[at[0],at[1],at[2]-w/2-.015],name+' rear drive cover');
+    // Recess the champagne inlay between two steps of the graphite cap.
+    // The outermost face remains 13.5 mm proud of the reducer housing.
+    const z=at[2]+w/2,center=offset=>[at[0],at[1],z+offset];
+    cylinder(r*.59,.0038,mats.darkMetal,center(.01035),name+' shaft cap',axis,40,.0011);
+    cylinder(r*.49,.001,mats.accent,center(.0124),name+' bearing inlay',axis);
+    cylinder(r*.40,.0017,mats.darkMetal,center(.01265),name+' spindle face',axis,40,.00045);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,p=[at[0]+r*.715*Math.cos(a),at[1]+r*.715*Math.sin(a),z+.01065];
+      cylinder(r*.083,.00055,mats.recess,p,'Flange counterbore',axis,12);
+      fastener(p,axis,r*.058);
+    }
+    box(r*1.38,r*1.20,.025,.009,mats.polymer,[at[0],at[1],at[2]-w/2-.015],name+' rear drive cover',2);
   }
   // Wide rigid mount, compliant desk contact, and a visibly supported yaw axis.
   box(.248,.004,.220,.0018,mats.seal,[0,.002,0],'Continuous base isolator');
@@ -66,8 +101,9 @@ export function createResearchArm(THREE,shared) {
     cylinder(.008,.0014,mats.darkMetal,[x,.0327,z],'Mounting counterbore',[0,1,0],24);
     fastener([x,.0335,z],[0,1,0],.005);
   }
-  cylinder(.073,.010,mats.darkMetal,[0,.037,0],'Yaw fixed flange');
-  cylinder(.064,.078,mats.polymer,[0,.080,0],'Yaw servo enclosure');
+  cylinder(.073,.010,mats.darkMetal,[0,.037,0],'Yaw fixed flange',[0,1,0],40,.0018);
+  cylinder(.064,.078,mats.polymer,[0,.080,0],'Yaw servo enclosure',[0,1,0],40,.002);
+  cylinder(.0645,.0036,mats.accent,[0,.111,0],'Yaw bearing inlay');
   cylinder(.065,.004,mats.seal,[0,.121,0],'Yaw race seal');
   owner='yaw';
   cylinder(.061,.015,mats.satin,[0,.1305,0],'Yaw output bearing');
@@ -81,7 +117,8 @@ export function createResearchArm(THREE,shared) {
   owner='elbow';
   const roll=V(elbow).lerp(V(wrist),.62),axis=V(wrist).sub(V(elbow)).normalize();
   link(V(elbow).addScaledVector(axis,.027).toArray(),roll.clone().addScaledVector(axis,-.022).toArray(),.086,.074,.079,'Forearm proximal link');
-  cylinder(.038,.041,mats.darkMetal,roll.toArray(),'Forearm axial servo',axis.toArray());
+  cylinder(.038,.041,mats.darkMetal,roll.toArray(),'Forearm axial servo',axis.toArray(),40,.0018);
+  cylinder(.03825,.0034,mats.accent,roll.clone().addScaledVector(axis,.013).toArray(),'Roll bearing inlay',axis.toArray());
   for(const sign of [-1,1]){
     cylinder(.0385,.003,mats.seal,roll.clone().addScaledVector(axis,sign*.022).toArray(),'Forearm roll seal',axis.toArray());
     cylinder(.0375,.005,mats.satin,roll.clone().addScaledVector(axis,sign*.026).toArray(),'Forearm roll flange',axis.toArray());
@@ -125,12 +162,11 @@ export function createResearchArm(THREE,shared) {
   owner='loom';
   part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePoints.map(V)),48,.0042,8,false),mats.seal,[0,0,0],'Rear flexible service loom');
   owner='base';
-  box(.048,.013,.002,.001,mats.recess,[0,.018,.1135],'Recessed controller interface');
-  box(.016,.006,.0015,.0006,mats.steel,[.009,.018,.115],'Data connector shell');
-  box(.020,.006,.001,.001,mats.accent,[-.025,.089,.064],'Controller status marker');
+  box(.048,.013,.002,.001,mats.recess,[0,.018,.1135],'Recessed controller interface',1);
+  box(.016,.006,.0015,.0006,mats.steel,[.009,.018,.115],'Data connector shell',1);
+  box(.020,.006,.001,.001,mats.accent,[-.025,.089,.064],'Controller status marker',1);
 
   // Batch by rigid link and material rather than by individual fastener.
-  // The original geometry and material proportions remain unchanged at rest.
   const batches=new Map(),components=[];
   robot.updateMatrixWorld(true);
   for(const piece of pieces){

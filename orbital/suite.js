@@ -1,30 +1,37 @@
+import { createNotesReader } from './notes-reader.js?v=62284681f10d6140';
+import { createBayTrim } from './bay-trim.js?v=a54269efb73d3e78';
+import { createTaskLamp } from './task-lamp.js?v=a34f3c2c3ac546b1';
+import { createJotter } from './jotter.js?v=3a9727370afae0e2';
+import { finishWorktop } from './worktop.js?v=6275ca9c0f1f93d4';
+import { drawWorkstationScreen, screenAction } from './workstation-screens.js?v=bbca1318be443006';
 import { textureAsset } from './asset-profile.js?v=a98e02f4cf20485c';
 import { quality } from './quality-profile.js?v=6d5253d0af09c6de';
 import * as THREE from './vendor/three.module.min.js';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from './vendor/RectAreaLightUniformsLib.js';
-import { createDeskAssets } from './desk-assets.js?v=836cb6fe27a3f82b';
-import { createMouse, createDeskMat } from './desk-inputs.js?v=7979d33756ad1ab8';
+import { createDeskAssets } from './desk-assets.js?v=9013b7041bcee5b9';
+import { createMouse, createDeskMat } from './desk-inputs.js?v=249e94c8bd3c7a17';
 import { applyInputBake } from './input-lightmap.js?v=5f53d0b4f92c1970';
-import { applyMugBake } from './coffee-mug.js?v=3ce9d4bcd729f67b';
+import { applyMugBake } from './coffee-mug.js?v=9664f71aa660cad0';
 import { createShelfBooks } from './book-assets.js?v=3a17e0c9ea70dfa8';
 import { createBed, applyBedBake } from './bed-assets.js?v=2091167704043bd4';
 import { createCabinArchitecture } from './cabin-architecture.js?v=9e44c4e9e4da1bf9';
+import { createCabinDetail } from './cabin-detail.js?v=2650da1dd4b41387';
 import { applyCabinBake } from './cabin-lightmap.js?v=ba37249aee255bbe';
-import { createOrbitalBackground } from './orbit-background.js?v=f1413e0b9d82c157';
+import { createOrbitalBackground } from './orbit-background.js?v=436e51328c64b4f6';
 import { createEntryHatch } from './entry-hatch.js?v=fbffef56921dcdef';
-import { createEntryFlight, createEntryPlayback } from './entry-flight.js?v=95e58690863af5a6';
+import { createEntryFlight, createEntryPlayback } from './entry-flight.js?v=b001dad1702fa6a6';
 import { createVistaTransit } from './vista-transit.js?v=b6d66b3c8e4010ae';
 import { createOrbitalView } from './orbital-view.js?v=950d629314de7084';
 import { createVistaPicker } from './vista-picker.js?v=95c6230009bde26e';
-import { createVistaLighting } from './vista-lighting.js?v=14263e296f7c4b3f';
-import { createSurfaceReading } from './surface-reading.js?v=2cd67a956bc741a4';
+import { createVistaLighting } from './vista-lighting.js?v=77b59fca68a001c7';
+import { createSurfaceReading } from './surface-reading.js?v=e9d077b0cde5ae0f';
 import { createArmDemo } from './arm-demo.js?v=2b4b3be0fa35603c';
 import { createLanguagePlacard } from './language-placard.js?v=1f98c8a79072db46';
 import { createCabinInteractions } from './cabin-interactions.js?v=0b722074c6fbdb9c';
-import { createObjectFocus } from './object-focus.js?v=25e2e646187e94da';
+import { createObjectFocus } from './object-focus.js?v=4d9d092399433b40';
 import { createPlant } from './plant.js?v=a91bcf41a243fdc0';
-import { createResearchNotebook } from './research-notebook.js?v=bafef615e3309dee';
+import { createResearchNotebook } from './research-notebook.js?v=4347e1f0eba98876';
 
 const canvas = document.getElementById('space');
 const status = document.getElementById('status');
@@ -44,6 +51,39 @@ THREE.DefaultLoadingManager.itemEnd=url=>{health?.imageEnd(url);itemEnd(url);};
 THREE.DefaultLoadingManager.onStart=(_url,loaded,total)=>health?.textures(loaded,total);
 THREE.DefaultLoadingManager.onProgress=(_url,loaded,total)=>health?.textures(loaded,total);
 THREE.DefaultLoadingManager.onError=url=>health?.textureError(url);
+
+// If a device refuses WebGL, retain both interactive screen maps in 2D.
+function showDesktop(){
+  if(fallback.querySelector('.desk-displays'))return;
+  const rack=document.createElement('section');rack.className='desk-displays';
+  const count=document.getElementById('papers').content.querySelectorAll('[data-paper-id]').length;
+  for(const projects of [false,true]){
+    const display=document.createElement('canvas');
+    const ctx=display.getContext('2d');if(!ctx)return;
+    display.width=projects?960:1024;display.height=projects?600:576;
+    display.setAttribute('aria-hidden','true');
+    const draw=ctx.fillText.bind(ctx);
+    ctx.fillText=(value,...args)=>draw(window.suiteI18n?.t(value)||value,...args);
+    let hover='';
+    const paint=()=>drawWorkstationScreen(ctx,display.width,display.height,{projects,hover,paperCount:count});
+    const action=e=>{
+      const r=display.getBoundingClientRect();
+      return screenAction(projects,(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height);
+    };
+    display.addEventListener('pointermove',e=>{
+      const next=action(e);if(next!==hover){hover=next;paint();}
+    });
+    display.addEventListener('pointerleave',()=>{hover='';paint();});
+    display.addEventListener('click',e=>{
+      const [id,sub]=action(e).split(':');
+      window.suiteOpen?.(id,null,{focus:'',project:sub||''});
+    });
+    window.addEventListener('suite-language-change',paint);
+    paint();rack.append(display);
+  }
+  fallback.querySelector('#fallback-detail').after(rack);
+}
+window.addEventListener('suite-startup-unavailable',showDesktop,{once:true});
 
 function showFallback(message) {
   health?.unavailable(message);
@@ -110,36 +150,27 @@ function createSuite() {
   function lineBetween(a,b,r,material,parent=room){const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b);const m=mesh(new THREE.CylinderGeometry(r,r,p.distanceTo(q),12),material,0,0,0,parent);m.position.copy(p).add(q).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),q.sub(p).normalize());return m;}
   function register(group,id,anchor){group.traverse(m=>{if(m.isMesh){m.userData.panel=id;objects.push(m);}});anchors[id]=new THREE.Vector3(...anchor);}
   function texture(draw,w=1024,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),fill=ctx.fillText.bind(ctx);let hasText=false;ctx.fillText=(value,...args)=>{hasText=true;fill(window.suiteI18n?.t(value)||value,...args);};draw(ctx,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.userData.redraw=()=>{ctx.clearRect(0,0,w,h);draw(ctx,w,h);t.needsUpdate=true;};if(hasText)window.addEventListener('suite-language-change',()=>{ctx.clearRect(0,0,w,h);draw(ctx,w,h);t.needsUpdate=true;window.dispatchEvent(new Event('suite-texture-ready'));});return t;}
-  function screenTexture(title,subtitle,lines){return texture((c,w,h)=>{const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#25221d');bg.addColorStop(1,'#12100d');c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle='#d9bb86';c.font='18px monospace';c.fillText('JIAYAN GUO / ORBITAL RESEARCH',48,54);c.strokeStyle='#8a6a3c';c.lineWidth=2;c.beginPath();c.moveTo(48,78);c.lineTo(w-48,78);c.stroke();c.fillStyle='#efe9dc';c.font='52px Georgia';c.fillText(title,48,161);c.fillStyle='#b3aa9b';c.font='19px monospace';c.fillText(subtitle,50,205);lines.forEach((t,i)=>{c.fillStyle=i%2?'#b3aa9b':'#ece6da';c.font='22px monospace';c.fillText(t,50,290+i*53);});c.strokeStyle='#8fb4d9';c.globalAlpha=.5;for(let i=0;i<3;i++){c.beginPath();c.ellipse(790,340,106,35+i*20,-.5,0,Math.PI*2);c.stroke();}c.globalAlpha=1;});}
   function panel(w,h,x,y,z,t,parent){const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),x,y,z,parent);m.castShadow=false;return m;}
   const publicationList=document.getElementById('papers').content.querySelector('.publications');
   const publicationCount=publicationList.children.length,publicationYears=publicationList.dataset.years||'2022 — 2026';
-  let liveTick=0;const liveScreens=[];
-  function desktopTexture(projects=false){const t=texture((c,w,h)=>{
-    c.fillStyle='#14120f';c.fillRect(0,0,w,h);c.fillStyle='#1e1c19';c.fillRect(0,0,w,36);
-    for(let i=0;i<3;i++){c.beginPath();c.arc(20+i*17,18,4,0,Math.PI*2);c.fillStyle=['#a07b72','#aa9974','#7f9286'][i];c.fill();}
-    c.fillStyle='#8c8476';c.font='12px Arial';c.fillText('JIAYAN GUO  /  RESEARCH DESKTOP',390,23);
-    c.fillStyle='#191714';c.fillRect(0,36,177,h-36);c.fillStyle='#d9bb86';c.font='bold 20px Georgia';c.fillText('JG /',25,89);
-    ['Overview','Research','Projects','Publications'].forEach((label,i)=>{c.fillStyle=(projects?i===2:i===0)?'#2e2a24':'#191714';c.fillRect(14,123+i*47,148,34);c.fillStyle=(projects?i===2:i===0)?'#efe9dc':'#8c8476';c.font='15px Arial';c.fillText(label,27,145+i*47);});
-    c.fillStyle='#8c8476';c.font='12px monospace';c.fillText('PERSONAL WORKSPACE',211,85);c.fillStyle='#efe9dc';c.font='46px Georgia';c.fillText(projects?'Selected research':'Jiayan Guo',209,151);
-    const cards=projects?[['ZeroSearch','Search agents / reinforcement learning'],['RynnBrain','Embodied foundation models'],['WorldVLA · RynnVLA','Vision, language and action']]:[['01 / Agentic search and tool use','Query, read, reason, act on evidence'],['02 / Embodied agents','From what an agent sees to what it does'],['Research archive',publicationCount+' public records / '+publicationYears]];
-    cards.forEach(([title,caption],i)=>{const y=231+i*99;c.fillStyle='#1e1c19';c.fillRect(209,y,775,83);c.strokeStyle='#3a3328';c.strokeRect(209,y,775,83);c.fillStyle='#d9bb86';c.font='23px Georgia';c.fillText(title,231,y+32);c.fillStyle='#a39a8b';c.font='16px Arial';c.fillText(caption,231,y+59);c.fillStyle='#d9bb86';c.font='19px Arial';c.fillText('↗',945,y+44);});
-    c.fillStyle='#7a7265';c.font='11px monospace';c.textAlign='right';c.fillText('SELECT THE SCREEN TO READ',984,566);c.textAlign='left';
-    // Live strip: an agent loop trace that scrolls one step at a time, plus a cursor.
-    const steps=projects?['plan   · decompose task into 4 sub-goals','search · query "embodied spatial grounding"','read   · 6 documents, 2 relevant','act    · call tool: retrieve(paper, sec 3)','observe· result matches sub-goal 2','reflect· revise plan, continue']:['observe· desk, monitor, notebook, arm','plan   · pick up block, place in tray','act    · arm.move(approach)','observe· gripper aligned','act    · arm.grip(); arm.lift()','done   · task complete in 6 steps'];
-    // Two-line console in the free band between the last card (ends y=512) and the footer (y=554).
-    const tick=liveTick,first=tick%steps.length,prev=steps[first],cur=steps[(first+1)%steps.length];
-    c.fillStyle='#100e0c';c.fillRect(209,516,775,28);c.font='11px monospace';
-    c.fillStyle='#6e675b';c.fillText('  '+prev,216,527);c.fillStyle='#d9bb86';c.fillText('› '+cur,216,540);
-    if(tick%2===0)c.fillRect(216+c.measureText('› '+cur).width+3,531,6,11);
-    c.fillStyle='#7a7265';
-  },1024,576);liveScreens.push(t);return t;}
+  let liveTick = 0, lastStep = null;
+  const liveScreens = [], highlights = ['', ''];
+  function desktopTexture(projects = false) {
+    const index = projects ? 1 : 0;
+    const t = texture((c,w,h) => drawWorkstationScreen(c,w,h,{
+      projects, liveTick, paperCount: publicationCount, hover: highlights[index]
+    }), projects ? 960 : 1024, projects ? 600 : 576);
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    liveScreens[index] = t;
+    return t;
+  }
 
   const cabin=createCabinArchitecture(THREE,{walnut,metalBump:bronze.bumpMap,metalRoughness:bronze.roughnessMap});room.add(cabin);
   // Covers the aft airlock aperture (outline 2.6 × 4.9 at x=-2.72/.84) just outside its gasket.
   const hatch=createEntryHatch(THREE,{x:-2.72/.84,y:2.47,z:7.6,width:2.66,height:4.96,radius:.6});room.add(hatch.group);
   track('cabin',applyCabinBake(THREE,cabin)).then(({count})=>{
     document.body.dataset.cabinBake=String(count);
+    vistaLight.bindCabin(cabin);
     window.dispatchEvent(new Event('suite-texture-ready'));
   }).catch(error=>{
     document.body.dataset.cabinBake='unavailable';
@@ -178,20 +209,6 @@ function createSuite() {
   const cushion=cushionShape(.7,.56,.23,2.25,1.02,1.27,mat('#8a6a4c',.95),{puff:.025,round:.9});cushion.rotation.z=.18;
   const cushion2=cushionShape(.7,.56,.23,4.6,1.02,1.27,mat('#5f6b6c',.95),{puff:.025,round:.9});cushion2.rotation.z=-.14;
   cylinder(.8,.8,.07,2.6,.64,3.4,stone);cylinder(.09,.15,.6,2.6,.3,3.4,bronze);cylinder(.51,.57,.07,2.6,.07,3.4,dark);
-  const notes=new THREE.Group();room.add(notes);
-  // Paper cover label, redrawn on language change by texture().
-  const notebookLabel=texture((g,w,h)=>{
-    g.fillStyle='#e6dcc5';g.fillRect(0,0,w,h);let seed=23;const r=()=>(seed=seed*16807%2147483647)/2147483647;
-    for(let i=0;i<2600;i++){g.fillStyle=`rgba(90,70,40,${r()*.05})`;g.fillRect(r()*w,r()*h,1,1);}
-    g.strokeStyle='#7d5f33';g.lineWidth=3;g.strokeRect(34,34,w-68,h-68);g.lineWidth=1;g.strokeRect(46,46,w-92,h-92);
-    g.textAlign='center';g.fillStyle='#2a2620';g.font='italic 400 92px "Iowan Old Style", Georgia, "Songti SC", serif';g.fillText('Research Notes',w/2,h*.47);
-    g.fillStyle='#7d5f33';g.font='500 30px -apple-system, "Segoe UI", "PingFang SC", sans-serif';g.fillText(publicationCount+' PUBLICATIONS',w/2,h*.67);
-    g.fillStyle='#6e675b';g.font='400 26px -apple-system, "Segoe UI", sans-serif';g.fillText(publicationYears,w/2,h*.79);
-  },1024,512);
-  const notebook=createResearchNotebook(THREE,notebookLabel);
-  notebook.group.position.set(2.6,.70,3.55);notebook.group.rotation.y=-.18;notes.add(notebook.group);
-  notes.scale.setScalar(.82);notes.position.set(-4.02,.896,-4.03);notes.rotation.y=.03;
-  register(notes,'papers',[-1.8,1.72,-1.2]);
   cylinder(.08,.07,.2,2.13,.8,3.18,paper);cylinder(.071,.071,.005,2.13,.904,3.18,mat('#34251d'));
   const hoop=mesh(new THREE.TorusGeometry(.055,.012,12,24),paper,2.03,.81,3.18);hoop.rotation.y=Math.PI/2;
   // Fixed first-person workstation. The tabletop remains true volumetric geometry.
@@ -201,22 +218,40 @@ function createSuite() {
   const deskTop=desktopSurface.position.y+desktopSurface.geometry.boundingBox.max.y,matTop=deskTop+.003/.62;
   for(const x of [-5.05,-1.3]){round(.075,1.3,1.25,x,.65,-1.6,dark,.022);}
   // Metric hero assets: preserve fabrication proportions despite the room's legacy scale.
+  // Every desktop item uses the same contact plane. Offset the book by half its thickness.
+  const notebook = createResearchNotebook(THREE,{texture, publicationCount, publicationYears});
+  const notes = notebook.group;
+  notes.scale.setScalar(.82);
+  notes.position.set(-1.92,deskTop+.028*.82,-1.18);
+  notes.rotation.y=-.15;
+  room.add(notes);
+  register(notes,'papers',[-1.92,deskTop+.05,-1.18]);
   const deskAssets=createDeskAssets(THREE,{monitor:desktopTexture(),terminal:desktopTexture(true)});
   function placeDeskAsset(g,x,y,z,scale=1,angle=0){
     const mount=new THREE.Group();room.add(mount);mount.position.set(x,y,z);mount.scale.set(1/.84,1/.62,1/.84);
     g.scale.setScalar(scale);g.rotation.y=angle;mount.add(g);return mount;
   }
-  const monitor=placeDeskAsset(deskAssets.monitor,-3.7,1.468,-2,1.3);
+  const monitor=placeDeskAsset(deskAssets.monitor,-3.7,deskTop,-2,1.3);
   register(monitor,'monitor',[-3.7,2.6,-1.96]);
-  const terminal=placeDeskAsset(deskAssets.terminal,-1.9,1.468,-1.73,1.2,-.12);
+  const terminal=placeDeskAsset(deskAssets.terminal,-1.9,deskTop,-1.73,1.2,-.12);
   register(terminal,'projects',[-1.9,2.12,-1.7]);
   // Independent physical language placard beside the monitor foot.
   const languagePanel=new THREE.Group();box(.29,.012,.065,0,.006,0,dark,languagePanel);box(.29,.12,.025,0,.066,0,dark,languagePanel);
   // Independent outward-facing textures keep both faces readable, never mirrored.
-  const languageTexture=label=>texture((c,w,h)=>{c.fillStyle='#1e1c19';c.fillRect(0,0,w,h);c.fillStyle='#d9bb86';c.font='64px Arial';c.textAlign='center';c.fillText(label,w/2,h*.68);},256,128);
+  const languageTexture=label=>texture((c,w,h)=>{
+    const glass=c.createLinearGradient(0,0,0,h);
+    glass.addColorStop(0,'#263951');glass.addColorStop(1,'#101821');
+    c.fillStyle=glass;c.fillRect(0,0,w,h);c.strokeStyle='#a58e6c';
+    c.lineWidth=2;c.strokeRect(6,6,w-12,h-12);
+    c.fillStyle='#ffdfaa';c.font='500 56px Arial';c.textAlign='center';
+    c.fillText(label,110,85);
+    c.strokeStyle='#c8d8ec';c.lineWidth=4;c.lineJoin='round';c.lineCap='round';
+    c.beginPath();c.moveTo(170,54);c.lineTo(209,54);c.lineTo(198,43);
+    c.moveTo(209,74);c.lineTo(170,74);c.lineTo(181,85);c.stroke();
+  },256,128);
   const languageFace=panel(.27,.10,0,.066,.013,languageTexture('EN'),languagePanel);
   const languageBack=panel(.27,.10,0,.066,-.013,languageTexture('中'),languagePanel);languageBack.rotation.y=Math.PI;
-  placeDeskAsset(languagePanel,-2.7,deskTop,-1.45,1,-.08);
+  placeDeskAsset(languagePanel,-2.855,deskTop,-1.59,1,-.08);
   languagePanel.traverse(o=>{if(o.isMesh){o.userData.panel='language';objects.push(o);}});
   // Screen fill leaves the front surface, aimed slightly down at the desk.
   for(const [group,screen,intensity]of [[deskAssets.monitor,deskAssets.monitorScreen,.45],[deskAssets.terminal,deskAssets.terminalScreen,.24]]){
@@ -226,20 +261,29 @@ function createSuite() {
   }
   const keyboardMount=placeDeskAsset(deskAssets.keyboard,-3.65,matTop,-1.02,1.15);
   const mouseGroup=createMouse(THREE);placeDeskAsset(mouseGroup,-3.08,matTop,-1);
-  // Compact ceramic/aluminium task lamp, kept below the window horizon.
-  const lampBase=mat('#d2d0c6',.66,.08),lampStem=mat('#a3845a',.34,.9);
-  cylinder(.13,.16,.045,-5.12,1.49,-1.96,lampBase);
-  lineBetween([-5.12,1.52,-1.96],[-5.12,2.28,-1.96],.014,lampStem);
-  lineBetween([-5.12,2.28,-1.96],[-4.96,2.33,-1.96],.014,lampStem);
-  cylinder(.12,.19,.115,-4.96,2.29,-1.96,lampBase);
-  cylinder(.165,.165,.008,-4.96,2.23,-1.96,warm);
+  const taskLamp=createTaskLamp(THREE,{deskTop,compact:quality.compact||quality.constrained});
+  room.add(taskLamp.group);
+  for(const part of taskLamp.solids){part.userData.panel='lamp';objects.push(part);}
   // A shielded task light: only the downward cone illuminates the work surface.
   const lampLight=new THREE.SpotLight('#ffd3a0',1.05,2.4,Math.PI/3.1,.78,2);
-  lampLight.position.set(-4.96,2.21,-1.96);lampLight.target.position.set(-4.55,1.44,-1.3);
+  lampLight.position.copy(taskLamp.source);lampLight.target.position.copy(taskLamp.target);
   lampLight.castShadow=true;lampLight.shadow.mapSize.setScalar(quality.compact||quality.constrained?512:1024);
   lampLight.shadow.camera.near=.08;lampLight.shadow.camera.far=3;
   lampLight.shadow.bias=-.00008;lampLight.shadow.normalBias=.0015;
   room.add(lampLight,lampLight.target);
+  // A small porcelain planter at the outer corner balances the lit task arm.
+  // The turned lip, unglazed foot and soil seat share a continuous profile.
+  const vessel = new THREE.Group();
+  const cupProfile = [[0,0],[.059,0],[.062,.004],[.062,.01],[.071,.013],
+    [.074,.022],[.084,.12],[.084,.126],[.081,.129],[.077,.129],[.075,.127],[.074,.111],[0,.111]];
+  const porcelain=mat('#e0d2b7',.34,.025);porcelain.clearcoat=.22;
+  mesh(new THREE.LatheGeometry(cupProfile.map(p=>new THREE.Vector2(...p)),48),porcelain,0,0,0,vessel);
+  const lip=mesh(new THREE.TorusGeometry(.0817,.0018,6,48),bronze,0,.097,0,vessel);
+  lip.rotation.x=Math.PI/2;
+  const sprig=createPlant(THREE,{});sprig.scale.setScalar(.245);sprig.position.y=.111;
+  sprig.getObjectByName('Plant leaves').material.color.set('#d3dfdd');
+  vessel.add(sprig);
+  placeDeskAsset(vessel,-1.205,deskTop,-1.985);
   // Desk chair.
   cylinder(.1,.13,.5,-3.5,.55,.1,bronze);cylinder(.55,.55,.05,-3.5,.11,.1,dark);
   round(1,.2,1,-3.5,.9,.1,upholstery,.09);round(1,.95,.22,-3.5,1.4,.5,upholstery,.1);
@@ -256,13 +300,25 @@ function createSuite() {
   cable([[-1.9,1.5,-1.75],[-2.05,1.47,-2],[-2.4,1.47,-2.2]]);
   cylinder(.055,.055,.012,-4.5,1.449,-2.23,dark);
   // Clear iced coffee at the approved cup position; the glass retains real wall thickness.
-  placeDeskAsset(deskAssets.mug,-2.5,1.468,-1.9,1.15,-.4);
+  placeDeskAsset(deskAssets.mug,-2.49,deskTop,-1.925,1.32,-.4);
   track('cup',applyMugBake(THREE,deskAssets.mug)).then(result=>{document.body.dataset.mugBake=String(result.count);window.dispatchEvent(new Event('suite-texture-ready'));}).catch(error=>{document.body.dataset.mugBake='unavailable';console.warn('Cup detail lighting unavailable:',error);});
-  // Leather notepad and pen sit at the far right of the desk, beyond the research notebook, angled toward the seat.
-  const notepad=new THREE.Group();notepad.position.set(-1.19,0,-1.31);notepad.rotation.y=-.32;room.add(notepad);
-  round(.38,.035,.48,0,1.47,0,leather,.014,notepad);
-  for(let i=0;i<4;i++)box(.35,.002,.44,0,1.47+i*.004,0,paper,notepad);
-  lineBetween([-.09,1.495,.18],[.09,1.495,-.18],.007,bronze,notepad);sphere(.009,.09,1.495,-.18,black,notepad);
+  const jotter=createJotter(THREE,{deskTop,compact:quality.compact||quality.constrained});
+  room.add(jotter.group);
+  register(jotter.group,'notes',[-2.49,deskTop+.04,-1.088]);
+  window.addEventListener('suite-note-change', event => {
+    jotter.setText(event.detail);
+    invalidate();
+  });
+  // The keyboard and mouse open the personal screen. Keep hit tests inexpensive.
+  function inputHit(parent,w,h,d) {
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+      new THREE.MeshBasicMaterial({visible:false}));
+    hit.position.y=h/2;
+    hit.userData.panel='monitor';hit.name='Input device pick volume';
+    parent.add(hit);objects.push(hit);
+  }
+  inputHit(deskAssets.keyboard,.47,.043,.17);
+  inputHit(mouseGroup,.071,.043,.12);
 
   // Personal details: books, plant, shelving, pendant, wall art.
   const bookshelf=round(1.8,.065,.46,-5.72,3.6,-4.3,walnut,.025);bookshelf.name='Walnut books shelf';
@@ -305,11 +361,12 @@ function createSuite() {
   const shadowTexture=texture((c,w,h)=>{c.clearRect(0,0,w,h);const g=c.createRadialGradient(w/2,h/2,w*.04,w/2,h/2,w*.5);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.45,'rgba(0,0,0,.30)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h);},128,128);
   function contact(w,d,x,z,opacity=.55,y=-.032){const m=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,opacity,depthWrite:false,toneMapped:false});const o=mesh(new THREE.PlaneGeometry(w,d),m,x,y,z);o.rotation.x=-Math.PI/2;o.castShadow=false;o.receiveShadow=false;return o;}
   contact(4.2,2.2,3.4,1.65,.6,.084);contact(3.6,3.5,4.1,-3.25,.68);contact(4.9,2,-3.15,-1.6,.48);contact(1.5,1.5,-3.5,.1,.65);contact(2.3,2.1,2.6,3.4,.48,.084);contact(1.55,1.35,-5.55,1.55,.6);
-  // Subtle tabletop contact shadows sit directly below the device feet.
-  contact(.52,.34,-3.7,-2.04,.25,1.469);
-  contact(.30,.24,-1.9,-1.77,.23,1.469);contact(.36,.32,-4.82,-1.64,.28,1.469);
+  contact(.33,.33,-1.205,-1.985,.78,deskTop+.0006);
+  room.add(createBayTrim(THREE,{compact:quality.compact||quality.constrained}));
+  room.add(createCabinDetail(THREE, { deskTop, compact: quality.compact || quality.constrained }));
   // Correct architectural proportions: human-scale ceiling and furniture heights.
   room.scale.set(.84,.62,.84);
+  finishWorktop(THREE,desktopSurface,{compact:quality.compact||quality.constrained,room});
   for(const anchor of Object.values(anchors))anchor.multiply(room.scale);
   // Sub-centimetre parts (screws, wheel ribs, LEDs) are below a shadow-map texel;
   // skipping them saves shadow draw calls with no visible change. The arm keeps its own.
@@ -346,7 +403,30 @@ function createSuite() {
   // made its far edge cross the pressure shell in the offline lighting bake.
   const interiorLight=new THREE.RectAreaLight('#f0dfc5',.72,8,4);interiorLight.name='Ceiling diffuse fill';interiorLight.position.set(-1,5.9,.3);interiorLight.rotation.x=-Math.PI/2;room.add(interiorLight);
   const windowFill=new THREE.RectAreaLight('#b8d5e7',.20,11,3.5);windowFill.position.set(0,3.4,-5.6);windowFill.lookAt(-3,1.4,-1);room.add(windowFill);
-  const vistaLight=createVistaLighting(THREE,earthKey,windowFill);
+  const vistaLight=createVistaLighting(THREE,earthKey,windowFill,{sunlight,interiorLight,lampLight,desktopWalnut});
+  const deskLightButton=document.getElementById('desk-light');
+  const fullPower=lampLight.intensity;
+  let lampValue=1,lampTarget=1,lampClock=null;
+  function updateLamp(ms){
+    const elapsed=lampClock===null?16:Math.min(64,ms-lampClock);
+    lampClock=ms;
+    const change=lampTarget-lampValue;
+    lampValue=motionPreference.matches?lampTarget:
+      lampValue+Math.sign(change)*Math.min(Math.abs(change),elapsed/260);
+    const level=lampValue*lampValue*(3-2*lampValue);
+    lampLight.intensity=fullPower*level;
+    taskLamp.dim(level);
+    needsRender=true;
+  }
+  function toggleLamp(){
+    if(entry?.active||objectFocus?.active)return;
+    lampTarget=1-lampTarget;lampClock=null;
+    deskLightButton.setAttribute('aria-pressed',String(!!lampTarget));
+    deskLightButton.textContent=lampTarget?'Desk lamp on':'Desk lamp off';
+    status.textContent=deskLightButton.textContent;
+    invalidate();
+  }
+  deskLightButton.addEventListener('click',toggleLamp);
   const orbitalView=createOrbitalView(THREE,scene,orbit);
   let viewAvailable=true,frameRequest=0,startupComplete=false;
   function requestFrame(){if(!startupComplete||!viewAvailable||document.hidden||frameRequest)return;frameRequest=requestAnimationFrame(render);}
@@ -364,7 +444,7 @@ function createSuite() {
   let yaw=0,pitch=0,gesture=null,suppressClick=false,entry=null,objectFocus=null;
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();raycaster.layers.enable(2);
   function updateLook(){if(entry?.active||objectFocus?.active)return;yaw=THREE.MathUtils.clamp(yaw,-yawLimit,yawLimit);pitch=THREE.MathUtils.clamp(pitch,-pitchLimit,pitchLimit);camera.position.copy(cameraPosition);camera.rotation.set(basePitch+pitch,baseYaw+yaw,0,'YXZ');camera.updateMatrixWorld();invalidate();}
-  function resize(){width=canvas.parentElement.clientWidth;height=canvas.parentElement.clientHeight;mobile=width<600;renderer.setPixelRatio(quality.pixelRatio(width,height,!!entry?.active));renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=mobile?79:59;camera.updateProjectionMatrix();if(entry?.active){entryPath.sample(entry.progress,camera);invalidate();}else if(objectFocus?.active){objectFocus.resize();layoutReading();}else updateLook();}
+  function resize(){width=canvas.parentElement.clientWidth;height=canvas.parentElement.clientHeight;mobile=width<600;renderer.setPixelRatio(quality.pixelRatio(width,height,!!entry?.active));renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=mobile?79:59;camera.updateProjectionMatrix();if(entry?.active){entryPath.sample(entry.progress,camera);invalidate();}else if(objectFocus?.active){objectFocus.resize();layoutReading();notesReader.resize();}else updateLook();}
   const motionButton=document.getElementById('motion');
   const entryControls=document.getElementById('entry-controls'),skipButton=document.getElementById('entry-skip'),replayButton=document.getElementById('entry-replay'),recenterButton=document.getElementById('recenter');
   const hint=document.getElementById('hint');
@@ -387,7 +467,7 @@ function createSuite() {
       // A small FOV push sells acceleration; the window light pulses with the crossing flash.
       const kick=state.active&&!state.lowMotion?Math.sin(Math.PI*Math.min(1,state.progress/.5))**2*(1-Math.min(1,Math.max(0,(state.progress-.5)/.4))):0;
       const baseFov=mobile?79:59;if(!objectFocus?.active&&!entry?.active){camera.fov=baseFov+kick*6;camera.updateProjectionMatrix();}
-      const pulse=state.active&&!state.lowMotion?Math.exp(-(((state.progress-.48)/.04)**2)):0;windowFill.intensity*=1+pulse*5;earthKey.intensity*=1+pulse*3;
+      const pulse=state.active&&!state.lowMotion?Math.exp(-(((state.progress-.48)/.04)**2)):0;windowFill.intensity*=1+pulse*.88;earthKey.intensity*=1+pulse*.72;
       invalidate();
       const stage=!state.active?'idle':state.lowMotion?'quiet':state.progress<.25?'charging':state.progress<.7?'transit':'arriving';
       if(stage!==transitStage){transitStage=stage;document.body.dataset.transit=stage;
@@ -404,26 +484,72 @@ function createSuite() {
     if(e.target.name!=='vista')return;
     transit.request(e.target.value,{quiet:paused||motionPreference.matches||entry?.active||objectFocus?.active});
   });
-  function intersect(x,y){const r=canvas.getBoundingClientRect();pointer.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);return raycaster.intersectObjects(objects.filter(mesh=>mesh.visible),false)[0]?.object.userData.panel;}
+  // The LCD canvas and its hit regions share the same UV coordinates, even
+  // off-axis. Tiny displays and bezels still have a whole-object default.
+  function intersect(x,y) {
+    const r=canvas.getBoundingClientRect();
+    pointer.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);
+    raycaster.setFromCamera(pointer,camera);
+    const hit=raycaster.intersectObjects(objects,false).find(({object})=>{
+      for (let p=object;p;p=p.parent) if (!p.visible) return false;
+      return true;
+    });
+    if(!hit)return null;
+    const id=hit.object.userData.panel;
+    const screen=hit.object===deskAssets.monitorScreen.mesh?0:hit.object===deskAssets.terminalScreen.mesh?1:-1;
+    const action=screen>=0&&hit.uv?screenAction(!!screen,hit.uv.x,hit.uv.y):'';
+    return {id,screen,action};
+  }
+  function highlight(hit) {
+    for(let i=0;i<2;i++){
+      const next=hit?.screen===i?hit.action:'';
+      if(highlights[i]!==next){
+        highlights[i]=next;
+        liveScreens[i].userData.redraw();
+        invalidate();
+      }
+    }
+    // Place the feedback on the screen itself, leaving its text unobscured.
+    cabinInteractions.hover(hit?.screen>=0?null:hit?.id||null);
+  }
   canvas.addEventListener('pointerdown',e=>{if(entry?.active||objectFocus?.active||e.isPrimary===false||e.button!==0||gesture)return;suppressClick=false;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,dragging:false};canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{
     if(entry?.active||objectFocus?.active)return;
     if(gesture&&gesture.id===e.pointerId){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(!gesture.dragging&&dx*dx+dy*dy>dragThreshold*dragThreshold)gesture.dragging=true;if(gesture.dragging){suppressClick=true;yaw=gesture.yaw+dx*sensitivity;pitch=gesture.pitch+dy*sensitivity;updateLook();canvas.style.cursor='grabbing';}return;}
-    if(!gesture){const id=intersect(e.clientX,e.clientY);canvas.style.cursor=id?'pointer':'grab';cabinInteractions?.hover(id);}
+    if(!gesture){const hit=intersect(e.clientX,e.clientY);canvas.style.cursor=hit?'pointer':'grab';highlight(hit);}
   });
-  canvas.addEventListener('pointerleave',()=>cabinInteractions?.hover(null));
+  canvas.addEventListener('pointerleave',()=>highlight(null));
+  canvas.addEventListener('pointerdown',()=>highlight(null));
   function endGesture(e,cancelled=false){if(!gesture||gesture.id!==e.pointerId)return;suppressClick=cancelled||gesture.dragging;gesture=null;canvas.style.cursor='grab';if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}
   canvas.addEventListener('pointerup',e=>endGesture(e));
   canvas.addEventListener('pointercancel',e=>endGesture(e,true));
   canvas.addEventListener('lostpointercapture',e=>endGesture(e,true));
-  canvas.addEventListener('click',e=>{if(entry?.active||suppressClick){e.preventDefault();return;}const id=intersect(e.clientX,e.clientY);if(id==='language'){languageFlip.toggle();return;}if(id==='arm'){demoOpen.click();return;}if(id)window.suiteOpen(id==='monitor'?'about':id==='papers'?'research':id,canvas,{focus:id==='about'||id==='monitor'?'monitor':id==='papers'?'notebook':id==='research'?'monitor':id==='projects'?'terminal':''});});
+  canvas.addEventListener('click',e=>{
+    if(entry?.active||suppressClick){e.preventDefault();return;}
+    const hit=intersect(e.clientX,e.clientY);
+    if(!hit)return;
+    const {id,action}=hit;
+    highlight(null);
+    if(id==='lamp'){toggleLamp();return;}
+    if(id==='language'){languageFlip.toggle();return;}
+    if(id==='arm'){demoOpen.click();return;}
+    if(action){
+      const [page,sub]=action.split(':');
+      const focus=page==='papers'?'notebook':page==='projects'?'terminal':'monitor';
+      window.suiteOpen(page,canvas,{focus,project:sub||''});
+      return;
+    }
+    const target={monitor:['about','monitor'],projects:['projects','terminal'],
+      papers:['research','notebook'],notes:['notes','jotter']}[id];
+    if(target)window.suiteOpen(target[0],canvas,{focus:target[1]});
+  });
   function recenter(){if(objectFocus?.active)return;if(entry?.active){entry.skip();return;}if(gesture)endGesture({pointerId:gesture.id},true);yaw=0;pitch=0;updateLook();}
   document.getElementById('recenter').addEventListener('click',recenter);
-  canvas.addEventListener('keydown',e=>{const id={1:'about',2:'research',3:'projects',4:'papers'}[e.key];if(id){e.preventDefault();window.suiteOpen(id,canvas,{focus:id==='about'?'monitor':id==='papers'?'notebook':id==='research'?'monitor':id==='projects'?'terminal':''});return;}const step=THREE.MathUtils.degToRad(3);if(e.key==='Home'){e.preventDefault();recenter();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(entry?.active||objectFocus?.active)return;if(e.key==='ArrowLeft')yaw+=step;if(e.key==='ArrowRight')yaw-=step;if(e.key==='ArrowUp')pitch+=step;if(e.key==='ArrowDown')pitch-=step;updateLook();}});
+  canvas.addEventListener('keydown',e=>{if(e.key==='6'){e.preventDefault();toggleLamp();return;}const id={1:'about',2:'research',3:'projects',4:'papers',5:'notes'}[e.key];if(id){e.preventDefault();window.suiteOpen(id,canvas,{focus:id==='about'?'monitor':id==='papers'?'notebook':id==='notes'?'jotter':id==='research'?'monitor':id==='projects'?'terminal':''});return;}const step=THREE.MathUtils.degToRad(3);if(e.key==='Home'){e.preventDefault();recenter();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(entry?.active||objectFocus?.active)return;if(e.key==='ArrowLeft')yaw+=step;if(e.key==='ArrowRight')yaw-=step;if(e.key==='ArrowUp')pitch+=step;if(e.key==='ArrowDown')pitch-=step;updateLook();}});
   const sheet=document.getElementById('sheet');
   const surfaces=createSurfaceReading(THREE,{camera,sheet,room,
     screen:kind=>kind==='monitor'?deskAssets.monitorScreen:deskAssets.terminalScreen,
-    notebook,viewport:()=>({width,height})});
+    notebook,jotter,viewport:()=>({width,height})});
   const focusTarget=kind=>{
     if(kind!=='arm')return surfaces.target(kind);
     const robot=deskAssets.robot;robot.updateWorldMatrix(true,true);
@@ -448,14 +574,20 @@ function createSuite() {
       invalidate();
     }
   });
+  const notesReader=createNotesReader(THREE,{notebook,sheet,viewport:()=>({width,height}),invalidate,
+    compact:quality.compact||quality.constrained,
+    canTurn:()=>objectFocus.kind==='notebook'&&!objectFocus.moving&&!motionPreference.matches});
   window.suiteFocus={
+    notes:notesReader,
     enter(kind,options){
+      notebook.stop();
       if(gesture)endGesture({pointerId:gesture.id},true);
       if(kind!=='arm')armDemo?.pause();
       entry?.skip();transit.settle('object-reading');
       return objectFocus.enter(kind,options);
     },
-    leave(options){objectFocus.leave(options);},finish(){objectFocus.finish();},layout:layoutReading
+    leave(options){notebook.stop();objectFocus.leave(options);},
+    finish(){notebook.stop();objectFocus.finish();},layout:layoutReading
   };
   let entryStorage=null;try{entryStorage=window.sessionStorage;}catch{/* Private storage denial defaults to skipping autoplay. */}
   entry=createEntryPlayback({storage:entryStorage,reduceMotion:()=>motionPreference.matches||document.getElementById('sheet').open||!!location.hash&&location.hash!=='#home',
@@ -485,16 +617,18 @@ function createSuite() {
   window.addEventListener('suite-panel-open',()=>{armDemo?.pause();entry.skip();transit.settle('panel');});
   let reading=!!document.querySelector('dialog[open]'),lastSceneFrame=-Infinity;
   window.addEventListener('suite-reading-change',e=>{reading=e.detail.active;armDemo?.suspend('reading',reading);orbit.suspendMotion();invalidate();lastSceneFrame=-Infinity;});
-  document.addEventListener('visibilitychange',()=>{armDemo?.suspend('hidden',document.hidden);entry.suspend();objectFocus.suspend();orbit.suspendMotion();if(document.hidden){transit.settle('hidden');cancelAnimationFrame(frameRequest);frameRequest=0;}else invalidate();});
+  document.addEventListener('visibilitychange',()=>{armDemo?.suspend('hidden',document.hidden);entry.suspend();objectFocus.suspend();orbit.suspendMotion();if(document.hidden){notebook.stop();transit.settle('hidden');cancelAnimationFrame(frameRequest);frameRequest=0;}else invalidate();});
   window.addEventListener('pagehide',()=>{armDemo?.suspend('hidden',true);objectFocus.suspend();orbit.suspendMotion();transit.settle('pagehide');cancelAnimationFrame(frameRequest);frameRequest=0;});
   window.addEventListener('pageshow',()=>{armDemo?.suspend('hidden',document.hidden);invalidate();});
-  motionPreference.addEventListener?.('change',e=>{if(e.matches){entry.skip();transit.settle('reduced-motion');objectFocus.finish();paused=true;armDemo?.reducedChanged();armDemo?.suspend('ambient',true);orbit.suspendMotion();updateMotion();invalidate();}else if(armDemo)demoUI(armDemo.state);});
+  motionPreference.addEventListener?.('change',e=>{if(e.matches){notebook.stop();entry.skip();transit.settle('reduced-motion');objectFocus.finish();paused=true;armDemo?.reducedChanged();armDemo?.suspend('ambient',true);orbit.suspendMotion();updateMotion();invalidate();}else if(armDemo)demoUI(armDemo.state);});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showFallback('The 3D graphics context was lost. All content is still available below. Reload the page to try the cabin again.');});
   window.addEventListener('resize',resize);window.addEventListener('suite-texture-ready',()=>{invalidate();});
   // Dynamic browser bars can resize the scene without changing the layout viewport.
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas.parentElement);
   const demoOpen=document.getElementById('arm-demo-entry'),demoRun=document.getElementById('arm-demo-run'),demoPause=document.getElementById('arm-demo-pause'),demoStep=document.getElementById('arm-demo-step'),demoReset=document.getElementById('arm-demo-reset');
   let lastArmActive=false,lastArmShadow=-Infinity;
+  // The moving cover is a real shadow caster. Always refresh once at rest.
+  let lastBookPose=notebook.cover.rotation.z;
   // Keep shadows cached at rest; refresh all shadow casters at a capped rate
   // during the short demonstration so links do not leave stale shadows.
   scene.traverse(light=>{if(light.isLight&&light.shadow){light.shadow.autoUpdate=false;light.shadow.needsUpdate=true;}});
@@ -532,19 +666,21 @@ function createSuite() {
   window.addEventListener('pagehide',()=>languageFlip.settle());
   window.addEventListener('suite-startup-unavailable',()=>languageFlip.disable());
   // Optional local review instrumentation, absent from normal visits.
-  if(new URLSearchParams(location.search).has('arm-debug'))window.armDemoDebug={controls:{languageFace,languageBack,languagePanel,languageFlip},demo:armDemo,robot:deskAssets.robot,camera,renderer,scene,obstacles:{keyboard:deskAssets.keyboard,coffee:deskAssets.mug,monitor:deskAssets.monitor,terminal:deskAssets.terminal,mouse:mouseGroup,lamp:room.children.filter(m=>m.isMesh&&[lampBase,lampStem,warm].includes(m.material))},info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,rigCalls:deskAssets.robot.armRig.drawCalls})};
+  if(new URLSearchParams(location.search).has('arm-debug'))window.armDemoDebug={controls:{languageFace,languageBack,languagePanel,languageFlip},demo:armDemo,robot:deskAssets.robot,camera,renderer,scene,obstacles:{keyboard:deskAssets.keyboard,coffee:deskAssets.mug,monitor:deskAssets.monitor,terminal:deskAssets.terminal,mouse:mouseGroup,lamp:taskLamp.solids},info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,rigCalls:deskAssets.robot.armRig.drawCalls})};
   resize();
   const projected=new THREE.Vector3();
   const cabinInteractions=createCabinInteractions(THREE,{scene,camera,canvas,viewport:()=>({width,height}),inactive:()=>entry.active||objectFocus.active,
-    targets:{monitor:()=>deskAssets.monitorScreen.mesh.getWorldPosition(new THREE.Vector3()),projects:()=>deskAssets.terminalScreen.mesh.getWorldPosition(new THREE.Vector3()),arm:()=>deskAssets.robot.localToWorld(new THREE.Vector3(.03,.25,.09)),papers:()=>notebook.group.localToWorld(new THREE.Vector3(.03,.04,0))},languageFace,languagePanel,languageFlip,changed:invalidate});
+    targets:{monitor:()=>deskAssets.monitorScreen.mesh.getWorldPosition(new THREE.Vector3()),projects:()=>deskAssets.terminalScreen.mesh.getWorldPosition(new THREE.Vector3()),arm:()=>deskAssets.robot.localToWorld(new THREE.Vector3(.03,.25,.09)),papers:()=>notebook.group.localToWorld(new THREE.Vector3(.03,.04,0)),notes:()=>jotter.surface.getWorldPosition(new THREE.Vector3())},languageFace,languagePanel,languageFlip,changed:invalidate});
   let lastInput=performance.now();
   for(const type of ['pointerdown','pointermove','keydown','wheel','touchstart'])window.addEventListener(type,()=>{const wasIdle=performance.now()-lastInput>60000;lastInput=performance.now();if(wasIdle)requestFrame();},{passive:true});
   function render(ms){
     frameRequest=0;
     if(!viewAvailable||document.hidden)return;
     entry.tick(ms);
+    if(lampTarget!==lampValue)updateLamp(ms);
     transit.tick(ms);
     objectFocus.tick(ms);
+    if(notebook.turning){notebook.tick(ms);needsRender=true;}
     languageFlip.tick(ms);
     if(ms-lastSceneFrame>=1000/quality.fps)armDemo?.tick(ms);
     // Earth samples UTC; local environmental motion uses a suspendable clock.
@@ -554,11 +690,27 @@ function createSuite() {
     // After a minute without input the ambient drift drops to 8 fps; any input restores it.
     const idle=ms-lastInput>60000,ambientRate=idle?8:quality.ambientFps;
     if(!paused&&!reading&&ms-lastSceneFrame>=1000/(interactive?quality.fps:ambientRate)){orbit.setTime(Date.now(),ms);needsRender=true;}
-    if(!paused&&!reading&&!entry.active){const next=Math.floor(ms/800);if(next!==liveTick){liveTick=next;for(const t of liveScreens)t.userData.redraw();needsRender=true;}}
+    if(paused||reading||entry.active||document.hidden)lastStep=null;
+    else if(lastStep===null)lastStep=ms;
+    else {
+      const interval=idle?1600:quality.compact||quality.constrained?800:250;
+      if(ms-lastStep>=interval){
+        liveTick=(liveTick+Math.min(ms-lastStep,interval*1.5)/800)%192;
+        lastStep=ms;liveScreens[0].userData.redraw();needsRender=true;
+      }
+    }
+    if(lastBookPose!==notebook.cover.rotation.z){
+      if(!objectFocus.moving||ms-lastArmShadow>=1000/(quality.constrained||quality.compact?10:15)){
+        lastBookPose=notebook.cover.rotation.z;
+        scene.traverse(o=>{if(o.isLight&&o.shadow)o.shadow.needsUpdate=true;});
+        renderer.shadowMap.needsUpdate=true;
+      }
+    }
     if(needsRender){if((armDemo?.moving||languageFlip.moving)&&lastArmShadow!==-Infinity&&ms-lastArmShadow<1000/(quality.constrained||quality.compact?10:15))scene.traverse(light=>{if(light.isLight&&light.shadow)light.shadow.needsUpdate=false;});else if(renderer.shadowMap.needsUpdate)lastArmShadow=ms;lastSceneFrame=ms;orbit.update(camera);orbitalView.render(renderer,camera);cabinInteractions.layout();needsRender=false;}
-    if((!paused&&!reading)||entry.active||transit.active||objectFocus.moving||armDemo?.moving||languageFlip.moving||needsRender)requestFrame();
+    if((!paused&&!reading)||lampTarget!==lampValue||entry.active||transit.active||objectFocus.moving||notebook.turning||armDemo?.moving||languageFlip.moving||needsRender)requestFrame();
   }
   window.addEventListener('suite-startup-unavailable',()=>stopEntry());
+  window.dispatchEvent(new Event('suite-note-ready'));
   health.ready(async()=>{
     if(entry.willAutoplay&&!location.hash.includes('@'))entryPath.sample(0,camera);
     orbit.update(camera);

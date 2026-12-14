@@ -12,17 +12,19 @@ export function projectiveMatrix(points,w,h){
   const [a0,b,c,d,e,f,g,h0]=a.map(row=>row[8]);
   return [a0,d,0,g,b,e,0,h0,0,0,1,0,c,f,0,1];
 }
-export function createSurfaceReading(THREE,{camera,sheet,room,screen,notebook,viewport}){
+export function createSurfaceReading(THREE,{camera,sheet,room,screen,notebook,jotter,viewport}){
   function corners(kind){
     room.updateMatrixWorld(true);
     if(kind==='notebook'){
-      const points=[[-.312,.018,-.207],[.320,.018,-.207],[.320,.018,.207],[-.312,.018,.207]].map(p=>notebook.group.localToWorld(new THREE.Vector3(...p)));
+      const points=[[0,1],[1,1],[1,0],[0,0]].map(([u,v])=>notebook.pagePoint(u,v,new THREE.Vector3()));
       const {width,height}=viewport();
       // Turn both the camera's up vector and the paper coordinates on portrait
       // phones, so the real page uses the tall viewport without sideways text.
-      return width<700&&height>width?[points[3],points[0],points[1],points[2]]:points;
+      return height>width*1.08?[points[3],points[0],points[1],points[2]]:points;
     }
-    const s=screen(kind),w=s.width/2-.006,h=s.height/2-.006;
+    const pad=jotter.surface;
+    const s=kind==='jotter'?{mesh:pad,...pad.geometry.parameters}:screen(kind);
+    const w=s.width/2-.003,h=s.height/2-.003;
     return [[-w,h,.002],[w,h,.002],[w,-h,.002],[-w,-h,.002]].map(p=>s.mesh.localToWorld(new THREE.Vector3(...p)));
   }
   function target(kind){
@@ -32,10 +34,24 @@ export function createSurfaceReading(THREE,{camera,sheet,room,screen,notebook,vi
     const pose=new THREE.PerspectiveCamera(camera.fov,width/height,.01,100);
     pose.up.copy(up).normalize();
     const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-    const distance=Math.max(up.length()/(2*tan)*height/Math.max(100,height-190),right.length()/(2*tan)*height/Math.max(180,width-72));
+    const book=kind==='notebook';
+    const vMargin=book?Math.max(height<520?161:185,height*.218):kind==='jotter'?146:174;
+    const hMargin=book?width*(width<700 ? .12 : .144):width<700?32:72;
+    const distance=Math.max(up.length()/(2*tan)*height/Math.max(100,height-vMargin),
+      right.length()/(2*tan)*height/Math.max(180,width-hMargin));
     pose.position.copy(center).addScaledVector(normal,distance);
     // Slight obliqueness keeps the physical notebook's paper and spine visible.
-    if(kind==='notebook')pose.position.addScaledVector(up.clone().normalize(),-distance*.045);
+    if(book){
+      const tilt=height>width*1.08 ? .065 : .117;
+      pose.position.addScaledVector(up.clone().normalize(),-distance*tilt)
+        .addScaledVector(right.clone().normalize(),distance*.043);
+      // Keep the fore-edge, linen binding and a little of the desk in frame.
+      pose.up.addScaledVector(right.clone().normalize(),-.018).normalize();
+      // Compensate for the steeper perspective at the near edge. This keeps
+      // both toolbars reachable on short screens without shrinking the book.
+      const shift=Math.min(26,height*.031);
+      center.addScaledVector(up.clone().normalize(),-distance*2*tan*shift/height);
+    }
     pose.lookAt(center);return {position:pose.position,quaternion:pose.quaternion,fov:pose.fov};
   }
   function layout(kind){

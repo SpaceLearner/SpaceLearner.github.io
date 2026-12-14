@@ -2,7 +2,7 @@
 // Exact URLs and processing are recorded in ./textures/orbit-sources.json.
 // Orbit composition is independent of the cabin and of the camera's flight path.
 // The Earth is a depth-tested world-space sphere, never a camera-facing backdrop.
-import {createStarField} from './star-field.js?v=844245f51357b75c';
+import {createStarField} from './star-field.js?v=b9bd3244c419b016';
 import {createDistantStation} from './distant-station.js?v=7b2dc2527788d5f2';
 import {createGargantua} from './gargantua.js?v=0872165e20334530';
 import {sampleOrbitalMotion,createOrbitalMotionClock} from './orbital-motion.js?v=743ef3180e115eb3';
@@ -16,7 +16,9 @@ export function createOrbitalBackground(THREE, surface, clouds, lights) {
   const group=new THREE.Group();group.name='Orbital sky and Earth';
   // Both destinations share one world-space focal point. Their silhouettes,
   // sizes and motion stay independent, while arrival preserves the sightline.
-  const radius=18,center=new THREE.Vector3(21,17,-125);
+  // Keep a strip of sky between the upper limb and the window frame in the
+  // seated view. The outpost still has a clear track left of the planet.
+  const radius=21.6,center=new THREE.Vector3(21,17,-125);
   const sunDirection=new THREE.Vector3(-.95,.18,-.25).normalize();
   surface.repeat.set(1,1);surface.wrapS=THREE.RepeatWrapping;surface.wrapT=THREE.ClampToEdgeWrapping;
   surface.colorSpace=THREE.SRGBColorSpace;
@@ -39,10 +41,17 @@ export function createOrbitalBackground(THREE, surface, clouds, lights) {
       void main(){
         vec3 n=normalize(vNormalW),viewDir=normalize(cameraPosition-vWorldP);
         vec3 east=normalize(vEastW),north=normalize(vNorthW);
-        float mu=dot(n,sunDirection),viewMu=max(dot(n,viewDir),.06);
-        float day=smoothstep(-.06,.13,mu),direct=pow(max(mu,0.),.83);
+        float mu=dot(n,sunDirection),viewMu=clamp(dot(n,viewDir),0.,1.);
+        float day=smoothstep(-.055,.15,mu),direct=pow(max(mu,0.),.84);
+        float dusk=1.-smoothstep(-.015,.32,mu);
+        vec3 solarTint=mix(vec3(1.04,1.,.96),vec3(1.28,.71,.42),dusk);
         vec3 albedo=texture2D(surface,vUv).rgb;
-        albedo=mix(vec3(dot(albedo,vec3(.2126,.7152,.0722))),albedo,.88);
+        // Estimate deep water on linear RGB before grading the Blue Marble
+        // map. Bright ice, desert and shallow coastal shelves keep their color.
+        float water=smoothstep(.008,.046,albedo.b-max(albedo.r,albedo.g))
+                   *(1.-smoothstep(.18,.35,albedo.b));
+        albedo=mix(vec3(dot(albedo,vec3(.2126,.7152,.0722))),albedo,.94);
+        albedo+=water*vec3(.001,.022,.041);
         // A thin cloud layer: tangent-plane projection follows the actual sun
         // direction and tilted Earth, rather than a constant texture offset.
         // This is a bounded visual approximation, not atmospheric simulation.
@@ -51,35 +60,47 @@ export function createOrbitalBackground(THREE, surface, clouds, lights) {
         vec2 sunTangent=vec2(dot(sunDirection,east),dot(sunDirection,north));
         vec2 shadowStep=clamp(sunTangent/metric*(.0015/max(mu,.12)),vec2(-.012),vec2(.012));
         vec2 cloudUv=vUv+vec2(cloudDrift,0.);
-        vec2 viewStep=vec2(dot(viewDir,east),dot(viewDir,north))/metric*(.0015/viewMu);
+        vec2 viewStep=vec2(dot(viewDir,east),dot(viewDir,north))/metric*(.0015/max(viewMu,.09));
         float shadow=texture2D(clouds,cloudUv+shadowStep).r;
-        vec3 ground=albedo*(1.-smoothstep(.14,.85,shadow)*.24*day);
-        vec3 light=ground*(.0006+day*(.045+.94*direct));
+        float shade=1.-smoothstep(.12,.81,shadow)*.45*day;
+        vec3 ground=albedo*(vec3(.002,.005,.014)+day*shade*(vec3(.024,.041,.075)+solarTint*direct));
         vec2 raisedUv=cloudUv+viewStep;
         float cloud=texture2D(clouds,raisedUv).r;
         float dx=texture2D(clouds,raisedUv+vec2(.0007,0.)).r-cloud;
         float dy=texture2D(clouds,raisedUv+vec2(0.,.0014)).r-cloud;
-        vec3 cloudNormal=normalize(n-east*dx*.75-north*dy*.75);
+        vec3 cloudNormal=normalize(n-east*dx*1.1-north*dy*1.1);
         float cloudMu=max(dot(cloudNormal,sunDirection),0.);
-        float cloudDay=smoothstep(-.075,.12,mu);
-        vec3 cloudLight=vec3(.88,.90,.92)*(.0007+cloudDay*(.065+.94*pow(cloudMu,.72)));
-        float coverage=smoothstep(.09,.84,cloud)*.94;
-        light=mix(light,cloudLight,coverage);
-        // Ocean sun glint. The Blue Marble map has no water mask, so open water is
-        // inferred from blue dominance and low brightness; ice and land stay matte.
+        // The raised cloud tops still catch the setting sun over dark ground.
+        float cloudDay=smoothstep(-.095,.115,mu);
+        float sunset=1.-smoothstep(.0,.126,abs(mu+.006));
+        vec3 cloudLight=vec3(.0026,.0062,.015)
+                       +cloudDay*(vec3(.05,.083,.13)+solarTint*pow(cloudMu,.78))
+                       +vec3(.122,.04,.008)*sunset;
+        float coverage=smoothstep(.064,.87,cloud)*.97;
+        vec3 light=mix(ground,cloudLight,coverage);
+        // A tight ocean highlight with a longer, low-energy roughness lobe.
         vec3 halfV=normalize(sunDirection+viewDir);
-        float water=smoothstep(.02,.09,albedo.b-max(albedo.r,albedo.g))*(1.-smoothstep(.35,.55,dot(albedo,vec3(.333))));
-        float spec=pow(max(dot(n,halfV),0.),220.)*1.6+pow(max(dot(n,halfV),0.),28.)*.06;
-        float fresnel=.02+.98*pow(1.-max(dot(halfV,viewDir),0.),5.);
-        light+=vec3(1.,.93,.82)*spec*fresnel*water*day*(1.-coverage)*6.;
+        float h=clamp(dot(n,halfV),0.,1.);
+        float spec=pow(h,185.)*1.65+pow(h,32.)*.15;
+        float fresnel=.02+.98*pow(1.-clamp(dot(halfV,viewDir),0.,1.),5.);
+        light+=vec3(1.,.87,.71)*spec*fresnel*water*day*(1.-coverage)*shade*10.;
         // City lights on the night side, faded through the terminator and dimmed under cloud.
         float night=1.-smoothstep(-.18,.04,mu);
         float city=hasLights>.5?texture2D(lights,vUv).r:0.;
-        light+=vec3(1.,.72,.38)*pow(city,1.6)*night*(1.-coverage*.75)*.09;
-        // Very shallow blue grazing scatter, restricted to the illuminated rim.
-        // The dark hemisphere stays dark instead of carrying an all-around halo.
-        float grazing=pow(1.-max(dot(n,viewDir),0.),5.);
-        light+=vec3(.015,.065,.125)*grazing*smoothstep(-.055,.24,mu)*.55;
+        // The low end of the lights map includes sensor background. Remove
+        // that pedestal before bringing out individual amber city clusters.
+        float emission=pow(max(city-.14,0.),1.55);
+        light+=vec3(1.,.55,.19)*emission*night*(1.-coverage*.71)*.68;
+        // Approximate the extra path through air toward the horizon. Bound
+        // optical depth near grazing angles instead of dividing by zero.
+        float column=max(inversesqrt(viewMu*viewMu+.014)-.993,0.);
+        float haze=1.-exp(-.19*column);
+        float rim=pow(1.-viewMu,6.);
+        float sunlit=smoothstep(-.095,.27,mu);
+        light*=1.-.39*haze;
+        light+=sunlit*(vec3(.011,.077,.224)*haze+vec3(.078,.308,.637)*rim);
+        light+=vec3(.46,.187,.042)*rim*sunset;
+        light+=night*vec3(.0014,.0037,.009)*(.65+.35*haze);
         gl_FragColor=vec4(light,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -95,25 +116,40 @@ export function createOrbitalBackground(THREE, surface, clouds, lights) {
   }
   setEarthTime();
   planet.userData.safetySphere={radius};group.add(planet);
+  // The outer shell bounds the optical falloff, not the thickness of a
+  // uniformly glowing sphere. Its inner edge meets the surface term above.
+  const airScale=1.043;
   const atmosphere=new THREE.ShaderMaterial({
     transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,
-    uniforms:{sunDirection:{value:sunDirection}},
-    vertexShader:`varying vec3 n;varying vec3 v;varying vec3 nw;
-      void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);nw=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*p;}`,
-    fragmentShader:`uniform vec3 sunDirection;varying vec3 n;varying vec3 v;varying vec3 nw;
+    uniforms:{sunDirection:{value:sunDirection},airScale:{value:airScale}},
+    vertexShader:`varying vec3 vRay;varying vec3 vNormalW;
       void main(){
-        float limb=pow(1.-abs(dot(normalize(n),normalize(v))),3.2);
-        float mu=dot(normalize(nw),sunDirection);
-        float day=smoothstep(-.08,.3,mu);
-        // Light skimming the terminator travels through more air and reddens.
-        float twilight=exp(-pow((mu+.02)/.09,2.));
-        vec3 color=mix(vec3(.10,.30,.62),vec3(.95,.48,.20),twilight*.75);
-        gl_FragColor=vec4(color,limb*(.003+day*.36+twilight*.22));
+        vec4 p=modelMatrix*vec4(position,1.);
+        vNormalW=mat3(modelMatrix)*normal;
+        vRay=p.xyz-cameraPosition;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`uniform vec3 sunDirection;uniform float airScale;
+      varying vec3 vRay;varying vec3 vNormalW;
+      void main(){
+        // Project the ray onto the tangent plane. This gives the minimum
+        // altitude, and a solar angle at the limb rather than the back face.
+        vec3 ray=normalize(vRay),n=normalize(vNormalW);
+        vec3 tangent=n-ray*dot(ray,n);
+        float impact=max(length(tangent),.0001);
+        float height=max(impact*airScale-1.,0.);
+        float mu=dot(tangent/impact,sunDirection);
+        float day=smoothstep(-.095,.27,mu);
+        float twilight=1.-smoothstep(.0,.13,abs(mu+.006));
+        float depth=.71*exp(-233.*height)+.29*exp(-62.*height);
+        depth*=1.-smoothstep(.024,airScale-1.,height);
+        vec3 color=vec3(.084,.362,.857)*day+vec3(.5,.17,.04)*twilight;
+        gl_FragColor=vec4(color,depth*.9);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   });
-  const airRadius=radius*1.0085;
+  const airRadius=radius*airScale;
   const air=new THREE.Mesh(new THREE.SphereGeometry(airRadius,192,128),atmosphere);
   air.name='Thin sunlit atmospheric limb';air.position.copy(center);air.userData.safetySphere={radius:airRadius};group.add(air);
   const stars=createStarField(THREE);group.add(stars.group);
