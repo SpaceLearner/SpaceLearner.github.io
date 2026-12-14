@@ -93,7 +93,6 @@
   function bindEditor(){
     const editor=body.querySelector('#jotter-text'),save=body.querySelector('#save-note');
     editor.value=draft;save.disabled=!draft.trim();
-    editor.placeholder=window.suiteI18n?.t(editor.placeholder)||editor.placeholder;
     editor.addEventListener('input',()=>{
       draft=editor.value;
       save.disabled=!draft.trim();
@@ -108,10 +107,6 @@
     });
   }
 
-  window.addEventListener('suite-language-change',()=>{
-    const input=body.querySelector('#jotter-text');
-    if(input)input.placeholder=window.suiteI18n.t('Write a thought or a question…');
-  });
   const yearBar=document.getElementById('year-tabs'),year=document.getElementById('paper-year');
   const prev=document.getElementById('year-back'),next=document.getElementById('year-forward');
   const dates=[...document.getElementById('papers').content.querySelectorAll('.publications li')]

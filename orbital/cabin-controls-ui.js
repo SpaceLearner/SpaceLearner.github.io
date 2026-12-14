@@ -11,6 +11,5 @@
   panel.addEventListener('click',e=>{if(e.target.closest('[data-open],#entry-replay,#recenter'))menu.open=false;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open&&!document.querySelector('dialog[open]')&&document.getElementById('vista-options').hidden){menu.open=false;summary.focus();e.preventDefault();}});
   document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
-  window.addEventListener('suite-startup-unavailable',()=>{arm.hidden=true;menu.open=false;document.body.dataset.sceneLanguage='fallback';mount.style.visibility='hidden';});
-  const mount=document.createElement('div');mount.id='scene-language';mount.setAttribute('aria-label','Language / 语言');document.querySelector('.suite').append(mount);
+  window.addEventListener('suite-startup-unavailable',()=>{arm.hidden=true;menu.open=false;});
 })();

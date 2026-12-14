@@ -5,10 +5,7 @@ import {sketch} from './notes-sketches.js?v=163f1bf58ca995cd';
 const blue='#152f52',pen='#183754',rust='#a23f25',link='#15538b';
 const script='"Notes Caveat","Bradley Hand","Segoe Print",cursive';
 const hand='"Notes Kalam","Bradley Hand","Segoe Print",cursive';
-const kai='"Notes Kai","Kaiti SC","STKaiti","KaiTi","DFKai-SB",serif';
-const han=/[\u3000-\u9fff\uff01-\uffef]/;
-const family=(s,heading=false)=>han.test(s)?kai:heading?script:hand;
-const font=(s,size,heading=false)=>(heading&&!han.test(s)?'600 ':'400 ')+size+'px '+family(s,heading);
+const font=(size,heading=false)=>(heading?'600 ':'400 ')+size+'px '+(heading?script:hand);
 
 function paintPaper(c,W,H,tall,spacing,start,margin){
   const wash=c.createLinearGradient(0,0,W,H);
@@ -49,13 +46,13 @@ function loop(c,topics,W,H,tall){
   const size=tall?30:35, gap=W*(tall?.104:.097);
   const y=H-(tall?99:93);
   c.save();c.fillStyle=blue;c.strokeStyle=rust;c.lineWidth=2.5;
-  const lengths=topics.map(t=>{c.font=font(t,size,true);return c.measureText(t).width;});
+  const lengths=topics.map(t=>{c.font=font(size,true);return c.measureText(t).width;});
   const total=lengths.reduce((a,b)=>a+b,0)+2*gap;
   const factor=Math.min(1,W*.77/total);
   c.translate(W*.525-total*.5*factor,y);c.scale(factor,factor);
   let x=0;
   topics.forEach((s,i)=>{
-    c.font=font(s,size,true);c.fillText(s,x,i===1?-3:1);
+    c.font=font(size,true);c.fillText(s,x,i===1?-3:1);
     x+=lengths[i];if(i<2){arrow(c,x+10,-12,gap-20,i===0?-4:4);x+=gap;}
   });
   const middle=lengths[0]+gap+lengths[1]/2;
@@ -64,46 +61,31 @@ function loop(c,topics,W,H,tall){
   c.restore();
 }
 
-// Words stay whole (including connected letters); Chinese wraps at character
-// boundaries. Vary pressure and baseline subtly without shifting link targets.
+// Keep connected letters intact while varying pressure and baseline.
 function linesFor(c,runs,size,width,firstLine=0){
   const lines=[{parts:[],length:0}];
   let space=0;
   for(const run of runs){
-    const tokens=run.href?[run.text]:run.text.match(/\s+|[\u3000-\u9fff\uff01-\uffef]|[^\s\u3000-\u9fff\uff01-\uffef]+/gu)||[];
+    const tokens=run.href?[run.text]:run.text.match(/\s+|\S+/gu)||[];
     for(const word of tokens){
-      c.font=font(word,size);
+      c.font=font(size);
       let line=lines[lines.length-1];
       if(!word.trim()){space=size*.255;continue;}
       const length=c.measureText(word).width;
-      if(line.parts.length&&line.length+space+length>width(firstLine+lines.length-1)&&!/^([，。？！：；、）,.!?])/.test(word)){
+      if(line.parts.length&&line.length+space+length>width(firstLine+lines.length-1)&&!/^[,.!?]/.test(word)){
         line={parts:[],length:0};lines.push(line);
       }
       if(line.parts.length)line.length+=space;
       line.parts.push({...run,word,length,x:line.length});line.length+=length;space=0;
     }
   }
-  // A one-character Chinese orphan looks particularly abrupt on a ruled
-  // page. Move a few preceding characters down without splitting a link.
-  const last=lines.at(-1),above=lines.at(-2);
-  if(above&&last.length<size*4&&last.parts.some(part=>han.test(part.word))){
-    while(above.parts.length>6&&last.length<size*6){
-      const part=above.parts.at(-1);
-      if(!han.test(part.word)||part.href)break;
-      above.parts.pop();
-      above.length=part.x;
-      for(const p of last.parts)p.x+=part.length;
-      last.parts.unshift({...part,x:0});last.length+=part.length;
-    }
-  }
   return lines;
 }
 function letter(c,word,size,x,y,color,phase){
-  c.save();c.font=font(word,size);c.fillStyle=color;
+  c.save();c.font=font(size);c.fillStyle=color;
   c.translate(x,y+Math.sin(phase*2.17)*size*.029);
-  const chinese=han.test(word);
-  c.rotate((chinese ? .043:.013)*Math.sin(phase*.93));
-  c.scale(1,1+(chinese ? .039:.025)*Math.sin(phase*1.72));
+  c.rotate(.013*Math.sin(phase*.93));
+  c.scale(1,1+.025*Math.sin(phase*1.72));
   c.globalAlpha=.952+.046*Math.cos(phase*2.23);
   c.fillText(word,0,0);c.restore();
 }
@@ -122,40 +104,32 @@ function writeLines(c,lines,size,x,y,step,color,hits){
   });
 }
 function heading(c,title,x,y,size,maxWidth){
-  c.save();c.translate(x,y);c.rotate(-.021);c.font=font(title,size,true);
+  c.save();c.translate(x,y);c.rotate(-.021);c.font=font(size,true);
   const w=c.measureText(title).width,scale=Math.min(1,maxWidth/Math.max(1,w));
   c.scale(scale,scale);c.fillStyle=blue;
-  if(han.test(title)){
-    let x=0;
-    for(const ch of title){
-      letter(c,ch,size,x,0,blue,x*.027);
-      x+=c.measureText(ch).width;
-    }
-  }else c.fillText(title,0,0);
+  c.fillText(title,0,0);
   brush(c,-3,10,w*.86,rust,3);c.restore();
 }
 function number(c,value,x,y,r){
   c.save();c.translate(x,y);c.rotate(-.105);c.lineWidth=1.9;c.strokeStyle=rust;c.fillStyle=rust;
   c.beginPath();c.ellipse(0,0,r*1.07,r,-.12,-1.7,4.99);c.stroke();
-  c.font=font(String(value),r*1.53,true);const width=c.measureText(String(value)).width;
+  c.font=font(r*1.53,true);const width=c.measureText(String(value)).width;
   c.fillText(String(value),-width/2,r*.44);c.restore();
 }
 function research(c,d,m,hits){
-  const {W,H,tall,left,margin}=m,{index,zh,title,paragraphs}=d;
-  const topics=(zh?[
-    ['计划','行动','反馈'],['检索','证据','再提问'],['观察','规划','行动'],['人','界面','智能体']
-  ]:[
+  const {W,H,tall,left,margin}=m,{index,title,paragraphs}=d;
+  const topics=[
     ['plan','act','reflect'],['query','evidence','refine'],['observe','plan','act'],['people','GenUI','agents']
-  ])[index];
+  ][index];
   const sketchW=tall?177:270;
   const sketchX=W-sketchW-(tall?16:32);
   const top=tall?145:146,step=tall?42:43,first=top+step*1.57;
   sketch(c,index,sketchX,tall?38:55,sketchW);
   number(c,index+1,margin*.57,top-20,tall?18:23);
-  heading(c,title,left,top,zh?(tall?43:54):(tall?52:67),sketchX-left-8);
+  heading(c,title,left,top,tall?52:67,sketchX-left-8);
   const width=line=>(!tall&&line<2?sketchX-17:W-(tall?30:48))-left;
   const allowed=Math.floor((H-167-first)/step)+1;
-  let rows,size=tall||zh?30:32;
+  let rows,size=tall?30:32;
   do{
     rows=[];
     for(const runs of paragraphs){
@@ -168,8 +142,7 @@ function research(c,d,m,hits){
   // Keep one blank ruled line between paragraphs whenever space permits.
   if(rows.length>allowed)rows=rows.filter(Boolean);
   const spacing=Math.min(step,(H-162-first)/Math.max(1,rows.length-1));
-  const accent=(zh?['通用智能体','搜索','机器人','AgentOS']:
-    ['general-purposeagents','Agenticsearch','robot','AgentOS'])[index];
+  const accent=['general-purposeagents','Agenticsearch','robot','AgentOS'][index];
   let marked=false;
   rows.forEach((line,i)=>{
     if(!line)return;
@@ -196,10 +169,10 @@ function research(c,d,m,hits){
 }
 function papers(c,d,m,hits){
   const {W,H,tall,left,margin}=m;
-  const label=d.zh?'论文手记':'Papers';
+  const label='Papers';
   heading(c,label,left,tall?123:102,tall?55:60,W*.44);
   const range=d.range;
-  c.font=font(range,tall?29:31,true);c.fillStyle=rust;
+  c.font=font(tall?29:31,true);c.fillStyle=rust;
   c.fillText(range,W-c.measureText(range).width-W*.065,tall?119:98);
   const first=tall?189:164,slot=(H-first-37)/d.perPage;
   const width=W-left-(tall?35:48);
@@ -215,7 +188,7 @@ function papers(c,d,m,hits){
     number(c,entry.number,margin*.56,y-7,tall?18:20);
     writeLines(c,lines,size,left,y,step,blue,[]);
     const metaY=y+step*lines.length;
-    c.save();c.font=font(entry.meta,tall?23:22);c.fillStyle=rust;
+    c.save();c.font=font(tall?23:22);c.fillStyle=rust;
     c.fillText(entry.meta,left+1,metaY,width-35);c.restore();
     const end=left+Math.min(width-32,lines.at(-1).length)+11;
     c.strokeStyle=link;c.lineWidth=2;c.beginPath();
@@ -237,11 +210,11 @@ export function drawNotes(c,d,tall){
   paintPaper(c,W,H,tall,rule,d.entries?(tall?115.5:104):(tall?133:134),margin);
   if(d.entries)papers(c,d,m,hits);
   else {
-    const brand=d.zh?'研究札记':'Research notes';
-    c.font=font(brand,tall?30:33,true);c.fillStyle=rust;c.fillText(brand,left+1,tall?71:66);
+    const brand='Research notes';
+    c.font=font(tall?30:33,true);c.fillStyle=rust;c.fillText(brand,left+1,tall?71:66);
     research(c,d,m,hits);
   }
-  c.fillStyle=pen;c.font=font('1',tall?27:26,true);
+  c.fillStyle=pen;c.font=font(tall?27:26,true);
   const page=(d.index+1)+' / '+d.count;
   c.fillText(page,W-c.measureText(page).width-W*.054,H-27);
   c.restore();

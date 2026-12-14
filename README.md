@@ -12,14 +12,14 @@ The existing Sites publication is retained separately and is not changed by this
 
 Both LCDs are live canvas maps. Keep their drawing coordinates and hit regions together in `orbital/workstation-screens.js`. The same artwork and links are available when WebGL fails but Canvas 2D works. With the cabin canvas focused, keys 1–4 open About, Research, Projects and Papers. Key 5 opens the writing pad and key 6 toggles the task lamp. A visitor can download their text explicitly. The in-page draft stays in memory, is never sent to a server, and is lost on reload.
 
-Research Notes draws the localized research and publication templates directly onto the bound book. `orbital/notes-art.js` lays out the handwriting and `orbital/notes-reader.js` projects its accessible links using `orbital/surface-reading.js`. Keep the source templates readable in plain mode. Use the arrow keys, swipe horizontally or use the arrows below the page to turn the pages. The menu filters papers by year. The separate writing pad retains its editable text field. Font sources and license notices live in `orbital/fonts/`.
+Research Notes draws the research and publication templates directly onto the bound book. `orbital/notes-art.js` lays out the handwriting and `orbital/notes-reader.js` projects its accessible links using `orbital/surface-reading.js`. Keep the source templates readable in plain mode. Use the arrow keys, swipe horizontally or use the arrows below the page to turn the pages. The menu filters papers by year. The separate writing pad retains its editable text field. Font sources and license notices live in `orbital/fonts/`.
 
 Changes to keyboard, mat, mouse or cabin mesh layout can invalidate the baked lightmaps. Keep standalone fittings separate and verify the bake counts after editing the scene. Use the browser's reduced-motion setting to check immediate page turns and focus transitions.
 
 ## Research profile
 The cabin links directly to `/classic/` and `/classic/#publications` during startup. The latter opens all papers, while a normal profile visit starts with the selected list. The complete archive remains readable without JavaScript. All author names are rendered in the HTML so the search can include collapsed names. Keep the exact author order in `data/publications.json` and include an `authorSource` if the author list came from a separate record.
 
-The profile shares its language setting with the cabin. Change common translations in `orbital/i18n.js` and profile-only translations in `classic/language.js` when changing English text. Regenerate news and publications as needed, then run `python3 scripts/version_homepage_assets.py` to refresh cache keys. Run the three scripts with `--check` before publishing.
+The cabin and academic profile are English-only. Regenerate news and publications as needed, then run `python3 scripts/version_homepage_assets.py` to refresh cache keys. Run the three scripts with `--check` before publishing.
 
 ## News maintenance
 

@@ -1,7 +1,6 @@
-// Painted directly into the monitor textures. The suite's fillText wrapper
-// translates the same source strings as the reading view on language change.
+// Artwork and hit regions for both physical monitor textures.
 const ink='#0b1427', ivory='#fff5df', copper='#ffad68', ice='#a8d6ff';
-const sans='Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
+const sans='Arial, sans-serif';
 const serif='Georgia, "Times New Roman", serif';
 const tau=2*Math.PI;
 const directions=['Agent Foundations','Digital Intelligence','Physical Intelligence'];

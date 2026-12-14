@@ -1,9 +1,9 @@
-import { createNotesReader } from './notes-reader.js?v=62284681f10d6140';
+import { createNotesReader } from './notes-reader.js?v=d0e5988595edc73a';
 import { createBayTrim } from './bay-trim.js?v=a54269efb73d3e78';
 import { createTaskLamp } from './task-lamp.js?v=a34f3c2c3ac546b1';
 import { createJotter } from './jotter.js?v=3a9727370afae0e2';
 import { finishWorktop } from './worktop.js?v=6275ca9c0f1f93d4';
-import { drawWorkstationScreen, screenAction } from './workstation-screens.js?v=bbca1318be443006';
+import { drawWorkstationScreen, screenAction } from './workstation-screens.js?v=db70a7e0fbd3aeb3';
 import { textureAsset } from './asset-profile.js?v=a98e02f4cf20485c';
 import { quality } from './quality-profile.js?v=6d5253d0af09c6de';
 import * as THREE from './vendor/three.module.min.js';
@@ -27,8 +27,7 @@ import { createVistaPicker } from './vista-picker.js?v=95c6230009bde26e';
 import { createVistaLighting } from './vista-lighting.js?v=77b59fca68a001c7';
 import { createSurfaceReading } from './surface-reading.js?v=e9d077b0cde5ae0f';
 import { createArmDemo } from './arm-demo.js?v=2b4b3be0fa35603c';
-import { createLanguagePlacard } from './language-placard.js?v=1f98c8a79072db46';
-import { createCabinInteractions } from './cabin-interactions.js?v=0b722074c6fbdb9c';
+import { createCabinInteractions } from './cabin-interactions.js?v=fc838a29a72fdf11';
 import { createObjectFocus } from './object-focus.js?v=4d9d092399433b40';
 import { createPlant } from './plant.js?v=a91bcf41a243fdc0';
 import { createResearchNotebook } from './research-notebook.js?v=4347e1f0eba98876';
@@ -62,8 +61,6 @@ function showDesktop(){
     const ctx=display.getContext('2d');if(!ctx)return;
     display.width=projects?960:1024;display.height=projects?600:576;
     display.setAttribute('aria-hidden','true');
-    const draw=ctx.fillText.bind(ctx);
-    ctx.fillText=(value,...args)=>draw(window.suiteI18n?.t(value)||value,...args);
     let hover='';
     const paint=()=>drawWorkstationScreen(ctx,display.width,display.height,{projects,hover,paperCount:count});
     const action=e=>{
@@ -78,7 +75,6 @@ function showDesktop(){
       const [id,sub]=action(e).split(':');
       window.suiteOpen?.(id,null,{focus:'',project:sub||''});
     });
-    window.addEventListener('suite-language-change',paint);
     paint();rack.append(display);
   }
   fallback.querySelector('#fallback-detail').after(rack);
@@ -149,8 +145,14 @@ function createSuite() {
   function sphere(r,x,y,z,material,parent=room){return mesh(new THREE.SphereGeometry(r,32,24),material,x,y,z,parent);}
   function lineBetween(a,b,r,material,parent=room){const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b);const m=mesh(new THREE.CylinderGeometry(r,r,p.distanceTo(q),12),material,0,0,0,parent);m.position.copy(p).add(q).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),q.sub(p).normalize());return m;}
   function register(group,id,anchor){group.traverse(m=>{if(m.isMesh){m.userData.panel=id;objects.push(m);}});anchors[id]=new THREE.Vector3(...anchor);}
-  function texture(draw,w=1024,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),fill=ctx.fillText.bind(ctx);let hasText=false;ctx.fillText=(value,...args)=>{hasText=true;fill(window.suiteI18n?.t(value)||value,...args);};draw(ctx,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.userData.redraw=()=>{ctx.clearRect(0,0,w,h);draw(ctx,w,h);t.needsUpdate=true;};if(hasText)window.addEventListener('suite-language-change',()=>{ctx.clearRect(0,0,w,h);draw(ctx,w,h);t.needsUpdate=true;window.dispatchEvent(new Event('suite-texture-ready'));});return t;}
-  function panel(w,h,x,y,z,t,parent){const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),x,y,z,parent);m.castShadow=false;return m;}
+  function texture(draw,w=1024,h=512){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');
+    draw(ctx,w,h);
+    const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+    map.userData.redraw=()=>{ctx.clearRect(0,0,w,h);draw(ctx,w,h);map.needsUpdate=true;};
+    return map;
+  }
   const publicationList=document.getElementById('papers').content.querySelector('.publications');
   const publicationCount=publicationList.children.length,publicationYears=publicationList.dataset.years||'2022 — 2026';
   let liveTick = 0, lastStep = null;
@@ -235,24 +237,6 @@ function createSuite() {
   register(monitor,'monitor',[-3.7,2.6,-1.96]);
   const terminal=placeDeskAsset(deskAssets.terminal,-1.9,deskTop,-1.73,1.2,-.12);
   register(terminal,'projects',[-1.9,2.12,-1.7]);
-  // Independent physical language placard beside the monitor foot.
-  const languagePanel=new THREE.Group();box(.29,.012,.065,0,.006,0,dark,languagePanel);box(.29,.12,.025,0,.066,0,dark,languagePanel);
-  // Independent outward-facing textures keep both faces readable, never mirrored.
-  const languageTexture=label=>texture((c,w,h)=>{
-    const glass=c.createLinearGradient(0,0,0,h);
-    glass.addColorStop(0,'#263951');glass.addColorStop(1,'#101821');
-    c.fillStyle=glass;c.fillRect(0,0,w,h);c.strokeStyle='#a58e6c';
-    c.lineWidth=2;c.strokeRect(6,6,w-12,h-12);
-    c.fillStyle='#ffdfaa';c.font='500 56px Arial';c.textAlign='center';
-    c.fillText(label,110,85);
-    c.strokeStyle='#c8d8ec';c.lineWidth=4;c.lineJoin='round';c.lineCap='round';
-    c.beginPath();c.moveTo(170,54);c.lineTo(209,54);c.lineTo(198,43);
-    c.moveTo(209,74);c.lineTo(170,74);c.lineTo(181,85);c.stroke();
-  },256,128);
-  const languageFace=panel(.27,.10,0,.066,.013,languageTexture('EN'),languagePanel);
-  const languageBack=panel(.27,.10,0,.066,-.013,languageTexture('中'),languagePanel);languageBack.rotation.y=Math.PI;
-  placeDeskAsset(languagePanel,-2.855,deskTop,-1.59,1,-.08);
-  languagePanel.traverse(o=>{if(o.isMesh){o.userData.panel='language';objects.push(o);}});
   // Screen fill leaves the front surface, aimed slightly down at the desk.
   for(const [group,screen,intensity]of [[deskAssets.monitor,deskAssets.monitorScreen,.45],[deskAssets.terminal,deskAssets.terminalScreen,.24]]){
     const fill=new THREE.RectAreaLight('#c1cfd2',intensity,screen.width,screen.height);
@@ -531,7 +515,6 @@ function createSuite() {
     const {id,action}=hit;
     highlight(null);
     if(id==='lamp'){toggleLamp();return;}
-    if(id==='language'){languageFlip.toggle();return;}
     if(id==='arm'){demoOpen.click();return;}
     if(action){
       const [page,sub]=action.split(':');
@@ -653,24 +636,11 @@ function createSuite() {
   function leaveDemo(){armDemo.pause();objectFocus.leave({done:()=>requestAnimationFrame(()=>{const target=getComputedStyle(demoOpen).visibility==='visible'?demoOpen:document.querySelector('#cabin-menu summary');target.focus({preventScroll:true});})});}
   document.getElementById('arm-demo-back').addEventListener('click',leaveDemo);
   window.addEventListener('keydown',event=>{if(event.key==='Escape'&&objectFocus.kind==='arm'){event.preventDefault();leaveDemo();}});
-  let applyingLanguage=false;
-  const languageFlip=createLanguagePlacard({group:languagePanel,language:()=>window.suiteI18n.language,
-    apply(next){applyingLanguage=true;try{window.suiteI18n.setLanguage(next);}finally{applyingLanguage=false;}},
-    changed(){scene.traverse(light=>{if(light.isLight&&light.shadow)light.shadow.needsUpdate=true;});renderer.shadowMap.needsUpdate=true;invalidate();},
-    reduced:()=>motionPreference.matches,ready:()=>startupComplete,
-    facing(){const normal=languageFace.getWorldDirection(new THREE.Vector3()),center=languageFace.getWorldPosition(new THREE.Vector3());return normal.dot(camera.position.clone().sub(center))>=0?'en':'zh';}});
-  window.suiteLanguageFlip=languageFlip;
-  window.addEventListener('suite-language-change',()=>{if(!applyingLanguage)languageFlip.sync();});
-  motionPreference.addEventListener('change',()=>{if(motionPreference.matches)languageFlip.settle();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)languageFlip.settle();});
-  window.addEventListener('pagehide',()=>languageFlip.settle());
-  window.addEventListener('suite-startup-unavailable',()=>languageFlip.disable());
   // Optional local review instrumentation, absent from normal visits.
-  if(new URLSearchParams(location.search).has('arm-debug'))window.armDemoDebug={controls:{languageFace,languageBack,languagePanel,languageFlip},demo:armDemo,robot:deskAssets.robot,camera,renderer,scene,obstacles:{keyboard:deskAssets.keyboard,coffee:deskAssets.mug,monitor:deskAssets.monitor,terminal:deskAssets.terminal,mouse:mouseGroup,lamp:taskLamp.solids},info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,rigCalls:deskAssets.robot.armRig.drawCalls})};
+  if(new URLSearchParams(location.search).has('arm-debug'))window.armDemoDebug={demo:armDemo,robot:deskAssets.robot,camera,renderer,scene,obstacles:{keyboard:deskAssets.keyboard,coffee:deskAssets.mug,monitor:deskAssets.monitor,terminal:deskAssets.terminal,mouse:mouseGroup,lamp:taskLamp.solids},info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,rigCalls:deskAssets.robot.armRig.drawCalls})};
   resize();
-  const projected=new THREE.Vector3();
-  const cabinInteractions=createCabinInteractions(THREE,{scene,camera,canvas,viewport:()=>({width,height}),inactive:()=>entry.active||objectFocus.active,
-    targets:{monitor:()=>deskAssets.monitorScreen.mesh.getWorldPosition(new THREE.Vector3()),projects:()=>deskAssets.terminalScreen.mesh.getWorldPosition(new THREE.Vector3()),arm:()=>deskAssets.robot.localToWorld(new THREE.Vector3(.03,.25,.09)),papers:()=>notebook.group.localToWorld(new THREE.Vector3(.03,.04,0)),notes:()=>jotter.surface.getWorldPosition(new THREE.Vector3())},languageFace,languagePanel,languageFlip,changed:invalidate});
+  const cabinInteractions=createCabinInteractions(THREE,{scene,camera,viewport:()=>({width,height}),inactive:()=>entry.active||objectFocus.active,
+    targets:{monitor:()=>deskAssets.monitorScreen.mesh.getWorldPosition(new THREE.Vector3()),projects:()=>deskAssets.terminalScreen.mesh.getWorldPosition(new THREE.Vector3()),arm:()=>deskAssets.robot.localToWorld(new THREE.Vector3(.03,.25,.09)),papers:()=>notebook.group.localToWorld(new THREE.Vector3(.03,.04,0)),notes:()=>jotter.surface.getWorldPosition(new THREE.Vector3())}});
   let lastInput=performance.now();
   for(const type of ['pointerdown','pointermove','keydown','wheel','touchstart'])window.addEventListener(type,()=>{const wasIdle=performance.now()-lastInput>60000;lastInput=performance.now();if(wasIdle)requestFrame();},{passive:true});
   function render(ms){
@@ -681,12 +651,11 @@ function createSuite() {
     transit.tick(ms);
     objectFocus.tick(ms);
     if(notebook.turning){notebook.tick(ms);needsRender=true;}
-    languageFlip.tick(ms);
     if(ms-lastSceneFrame>=1000/quality.fps)armDemo?.tick(ms);
     // Earth samples UTC; local environmental motion uses a suspendable clock.
     // Opaque reading panels freeze the background; user-driven camera motion stays live.
     // Interactive motion keeps the full rate; a still scene with only ambient drift uses ambientFps.
-    const interactive=!!gesture||entry.active||transit.active||objectFocus.moving||armDemo?.moving||languageFlip.moving;
+    const interactive=!!gesture||entry.active||transit.active||objectFocus.moving||armDemo?.moving;
     // After a minute without input the ambient drift drops to 8 fps; any input restores it.
     const idle=ms-lastInput>60000,ambientRate=idle?8:quality.ambientFps;
     if(!paused&&!reading&&ms-lastSceneFrame>=1000/(interactive?quality.fps:ambientRate)){orbit.setTime(Date.now(),ms);needsRender=true;}
@@ -706,8 +675,8 @@ function createSuite() {
         renderer.shadowMap.needsUpdate=true;
       }
     }
-    if(needsRender){if((armDemo?.moving||languageFlip.moving)&&lastArmShadow!==-Infinity&&ms-lastArmShadow<1000/(quality.constrained||quality.compact?10:15))scene.traverse(light=>{if(light.isLight&&light.shadow)light.shadow.needsUpdate=false;});else if(renderer.shadowMap.needsUpdate)lastArmShadow=ms;lastSceneFrame=ms;orbit.update(camera);orbitalView.render(renderer,camera);cabinInteractions.layout();needsRender=false;}
-    if((!paused&&!reading)||lampTarget!==lampValue||entry.active||transit.active||objectFocus.moving||notebook.turning||armDemo?.moving||languageFlip.moving||needsRender)requestFrame();
+    if(needsRender){if(armDemo?.moving&&lastArmShadow!==-Infinity&&ms-lastArmShadow<1000/(quality.constrained||quality.compact?10:15))scene.traverse(light=>{if(light.isLight&&light.shadow)light.shadow.needsUpdate=false;});else if(renderer.shadowMap.needsUpdate)lastArmShadow=ms;lastSceneFrame=ms;orbit.update(camera);orbitalView.render(renderer,camera);cabinInteractions.layout();needsRender=false;}
+    if((!paused&&!reading)||lampTarget!==lampValue||entry.active||transit.active||objectFocus.moving||notebook.turning||armDemo?.moving||needsRender)requestFrame();
   }
   window.addEventListener('suite-startup-unavailable',()=>stopEntry());
   window.dispatchEvent(new Event('suite-note-ready'));

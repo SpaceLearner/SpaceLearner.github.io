@@ -47,10 +47,7 @@
     for (const button of filters.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.filter === current));
     }
-    const chinese = document.documentElement.lang === 'zh-CN';
-    if (chinese) results.textContent = query ? '找到 ' + count + ' 篇论文' :
-      (current === 'selected' ? '精选 ' : '共 ') + count + ' 篇论文';
-    else results.textContent = query ? count + (count === 1 ? ' matching paper' : ' matching papers') :
+    results.textContent = query ? count + (count === 1 ? ' matching paper' : ' matching papers') :
       count + (current === 'selected' ? ' selected papers' : ' papers in the archive');
     empty.hidden = count !== 0;
   }
@@ -65,7 +62,6 @@
   search.closest('.paper-search').hidden = false;
   results.hidden = false;
   search.addEventListener('input', updatePapers);
-  window.addEventListener('suite-language-change', updatePapers);
   window.addEventListener('pageshow', updatePapers);
   updatePapers();
 

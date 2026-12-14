@@ -23,7 +23,6 @@ body[data-startup] #scene-load.scene-load{
 .startup-console{width:min(100%,540px);min-width:0;margin:auto}
 .startup-identity{display:flex;align-items:center;gap:17px}
 .startup-eyebrow{font:500 12px/1.6 var(--ui-font);text-transform:uppercase;letter-spacing:.17em;color:var(--brass-hi)}
-:lang(zh-CN) .startup-eyebrow{font-size:14px;letter-spacing:.12em}
 .startup-mark{width:58px;height:58px;margin:0;flex:none;border-color:#5d5140}
 .startup-mark i{inset:8px;border-color:#3a3328}
 .startup-mark b{color:var(--brass-hi);font-size:18px}
@@ -96,7 +95,7 @@ body.no-webgl .bottom .hint,body.no-webgl #cabin-menu .view-controls{display:non
 }
 @media(max-height:560px){
   body[data-startup] #scene-load.scene-load{padding-top:calc(26px + var(--safe-top));padding-bottom:calc(20px + var(--safe-bottom))}
-  .startup-identity{padding-right:84px}
+  .startup-identity{padding-right:0}
   .startup-mark{display:none}
   #startup-name{font-size:46px;margin:12px 0}
   #scene-load .startup-intro{font-size:16px;line-height:1.5}
@@ -104,8 +103,7 @@ body.no-webgl .bottom .hint,body.no-webgl #cabin-menu .view-controls{display:non
   .startup-state{margin-top:28px}
 }
 .top nav a:hover,.top nav a[aria-current="page"]{color:#fff}
-.vista-picker,.view-controls,.ready .view-controls,#arm-demo-controls,.entry-controls,.cabin-menu-panel,
-body[data-startup] .language-dock:has(.language-switch),#scene-language .language-switch{background:linear-gradient(var(--graphite-2),var(--graphite));border-color:var(--edge);color:var(--on-dark)}
+.vista-picker,.view-controls,.ready .view-controls,#arm-demo-controls,.entry-controls,.cabin-menu-panel{background:linear-gradient(var(--graphite-2),var(--graphite));border-color:var(--edge);color:var(--on-dark)}
 .vista-options{background:var(--graphite);border-color:var(--edge)}
 .vista-options button.is-active,.vista-options button:hover,.view-controls button:hover,.view-controls button.active:hover,
 #arm-demo-controls button:hover:not(:disabled),.entry-controls button:hover{background:#b8955f1c}
@@ -115,7 +113,7 @@ body[data-startup] .language-dock:has(.language-switch),#scene-language .languag
 .hotspots button::before,.ready .hotspots button::before{background:#16130fe8;border-color:#b8955f40;color:var(--on-dark)}
 .hotspots button::after{border-color:#d9bb86aa;background:#1e1c1980}
 .hotspots button.object-hover::after,.hotspots button:hover::after,.hotspots button:focus-visible::after{box-shadow:0 0 10px #d9bb8640}
-#sheet[data-object]:not([data-object=""]) .focus-toolbar button,body[data-startup] .focus-toolbar .language-switch{background:var(--graphite);border-color:var(--edge);color:var(--on-dark)}
+#sheet[data-object]:not([data-object=""]) .focus-toolbar button{background:var(--graphite);border-color:var(--edge);color:var(--on-dark)}
 .fallback{background:#1a1714f2;border-color:var(--edge)}
 .fallback button{border-color:var(--edge);color:var(--on-dark);background:#b8955f0d}
 /* Signal blue only where the outside world is involved. */
@@ -123,7 +121,7 @@ body.jumping .vista-picker{border-color:#8fb4d966;box-shadow:0 0 0 1px #8fb4d933
 #vista-caption{color:var(--signal)}
 /* One focus colour everywhere. */
 :focus-visible,.top :focus-visible,.hotspots button:focus-visible,.view-controls button:focus-visible,#vista-select:focus-visible,.vista-options button:focus-visible,
-#arm-demo-controls button:focus-visible,body[data-startup] .language-switch button:focus-visible,#language-flip:focus-visible{outline-color:var(--brass-hi)}
+#arm-demo-controls button:focus-visible{outline-color:var(--brass-hi)}
 
 /* Reading surfaces. Paper for the notebook and plain reading; the monitor is a
    warm-black display under the desk lamp, not a teal terminal. */
@@ -160,7 +158,6 @@ dialog,#sheet{background:var(--paper);color:var(--ink)}
 /* These faces are also used by the physical page's CanvasTexture. */
 @font-face{font-family:"Notes Kalam";src:url('./fonts/Kalam-Regular.ttf') format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Notes Caveat";src:url('./fonts/Caveat.ttf') format("truetype");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Notes Kai";src:url('./fonts/NotesKai.ttf') format("truetype");font-weight:400;font-display:swap}
 
 /* The renderer is the sole visible page. The transparent DOM carries real
    links in the same coordinates. Plain reading keeps the original document. */
@@ -253,14 +250,12 @@ dialog,#sheet{background:var(--paper);color:var(--ink)}
 }
 #sheet[data-object]:not([data-object=""]) .focus-toolbar #focus-expand{font-size:20px;margin-left:auto}
 #sheet[data-object]:not([data-object=""]) .focus-toolbar #focus-return{order:5;color:#ffe3b7}
-body[data-startup] #sheet .focus-toolbar>.language-switch{margin:0;background:none;border-color:transparent}
-#sheet[data-object]:not([data-object=""]) .focus-toolbar .language-switch button{padding-inline:5px;min-width:34px}
 @container (max-width:570px){
   #sheet[data-object]:not([data-object=""]) .focus-toolbar button{padding-inline:6px;font-size:12px}
   #sheet[data-object]:not([data-object=""]) .focus-toolbar button[data-open]:not([aria-pressed="true"]){display:none}
 }
 @container (max-width:265px){
-  #sheet .focus-toolbar button[data-open],#sheet .focus-toolbar .language-switch{display:none}
+  #sheet .focus-toolbar button[data-open]{display:none}
 }
 #sheet[data-object="jotter"] .focus-toolbar button[data-open]{display:none}
 #sheet[data-object="jotter"] .focus-toolbar:before{content:"JG";font:italic 17px Georgia,serif;color:#e8c493;padding:0 10px}

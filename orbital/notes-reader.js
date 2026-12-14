@@ -1,6 +1,6 @@
-import {drawNotes} from './notes-art.js?v=5848b7e313d4dad8';
+import {drawNotes} from './notes-art.js?v=18be6f0cd0a2f1aa';
 
-// Use the same localized paragraphs and links as plain reading. No second
+// Use the same paragraphs and links as plain reading. No second
 // copy of the publications or project links to maintain when the CV changes.
 function linkData(a){
   return {text:a.textContent.trim(),href:a.getAttribute('href'),target:a.target,
@@ -9,7 +9,7 @@ function linkData(a){
 function runs(p){
   return Array.from(p.childNodes,n=>n.nodeName==='A'?linkData(n):{text:n.textContent});
 }
-export function pageContent(body,section,bookmark,tall,zh,year){
+export function pageContent(body,section,bookmark,tall,year){
   if(section==='research'){
     const headings=Array.from(body.querySelectorAll('h3'));
     const index=Math.max(0,Math.min(headings.length-1,bookmark));
@@ -18,15 +18,13 @@ export function pageContent(body,section,bookmark,tall,zh,year){
       // The two search studies and the two robotics threads read as separate
       // entries. Keep WorldVLA and RynnVLA together in the same sentence.
       if(run.project&&run.project!=='rynnvla'&&paragraphs.at(-1).length){
-        const prior=paragraphs.at(-1).at(-1);
-        if(zh)prior.text=prior.text.replace(/，\s*$/,'。');
         paragraphs.push([]);
       }
       paragraphs.at(-1).push(run);
     }
     if(!index)paragraphs.unshift(runs(body.firstElementChild));
     if(index===headings.length-1)paragraphs.push(runs(body.querySelector('p.note')));
-    return {zh,paragraphs,index,title:headings[index].textContent,count:headings.length};
+    return {paragraphs,index,title:headings[index].textContent,count:headings.length};
   }
   const papers=Array.from(body.querySelectorAll('.publications li')).map((li,i)=>{
     if(li.hidden)return null;
@@ -36,7 +34,7 @@ export function pageContent(body,section,bookmark,tall,zh,year){
   const perPage=tall?2:3,count=Math.max(1,Math.ceil(papers.length/perPage));
   const index=Math.min(count-1,Math.max(0,Math.floor(bookmark/perPage)));
   const range=year||body.querySelector('.publications').dataset.years;
-  return {zh,perPage,count,index,range,entries:papers.slice(index*perPage,(index+1)*perPage)};
+  return {perPage,count,index,range,entries:papers.slice(index*perPage,(index+1)*perPage)};
 }
 
 export function createNotesReader(THREE,{notebook,sheet,viewport,invalidate,compact,canTurn}){
@@ -80,9 +78,8 @@ export function createNotesReader(THREE,{notebook,sheet,viewport,invalidate,comp
   function render(backward=null,done){
     notebook.stop();
     if(!active()||!section){done?.();return;}
-    window.suiteI18n?.refresh(body);
     portrait=tall();
-    const model=pageContent(body,section,marks.get(key)||0,portrait,window.suiteI18n?.language==='zh',year.value);
+    const model=pageContent(body,section,marks.get(key)||0,portrait,year.value);
     const texture=paper();
     const hits=drawNotes(texture.image.getContext('2d'),model,portrait);
     texture.userData.hasPreviousLeaf=section==='papers'||model.index>0;
@@ -151,10 +148,9 @@ export function createNotesReader(THREE,{notebook,sheet,viewport,invalidate,comp
     if(u<.12||u>.85)go(u<.5?-1:1);
   });
   const refresh=()=>{if(active()&&section)render();};
-  window.addEventListener('suite-language-change',refresh);
   if(document.fonts?.load){
-    const fonts=['400 32px "Notes Kalam"','600 64px "Notes Caveat"','400 30px "Notes Kai"'];
-    Promise.allSettled(fonts.map(f=>document.fonts.load(f,'Research 研究'))).then(refresh);
+    const fonts=['400 32px "Notes Kalam"','600 64px "Notes Caveat"'];
+    Promise.allSettled(fonts.map(f=>document.fonts.load(f,'Research'))).then(refresh);
   }
   return {show,resize(){if(tall()!==portrait)refresh();}};
 }
